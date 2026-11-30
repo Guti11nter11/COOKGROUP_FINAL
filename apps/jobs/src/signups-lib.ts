@@ -98,6 +98,8 @@ export function pickSignups(raw: RawLink[], shows: { city: string; localDate: st
     if (!url) continue;
     const host = new URL(url).hostname.replace(/^www\./, "");
     if (SOCIAL.test(host)) continue;
+    // Webs de festivales en los que toca el artista: su preventa es la del festival, no la suya.
+    if (/fest|calling\.|glastonbury|primavera|madcool|readingandleeds|downloadfestival|tomorrowland|coachella|lollapalooza|rockinrio|sziget|roskilde|werchter|pinkpop|hurricane|southside|bst-hydepark/i.test(host)) continue;
     const known = HOSTS.find(([re]) => re.test(host));
     if (known && known[1] === "Bandsintown" && !BIT_OK.test(url)) continue;
     if (new URL(url).pathname.replace(/\/+$/, "") === "") continue; // portada de la plataforma, no un registro

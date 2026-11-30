@@ -126,3 +126,10 @@ describe("enlaces http (30-11)", () => {
     expect(pickSignups([{ text: "Presale", href: "http://chaseatlantic.lnk.to/presale", context: "" }], shows, "chaseatlantic.com").map((l) => l.url)).toEqual(["https://chaseatlantic.lnk.to/presale"]);
   });
 });
+
+describe("registros de festivales (30-11)", () => {
+  it("el registro de un festival en el que toca el artista no es su preventa (Kendal Calling)", () => {
+    expect(pickSignups([{ text: "Presale", href: "https://kendalcalling.co.uk/presale", context: "Festival presale" }], shows, "thechemicalbrothers.com")).toEqual([]);
+    expect(pickSignups([{ text: "Presale", href: "https://www.glastonburyfestivals.co.uk/register", context: "" }], shows, "x.com")).toEqual([]);
+  });
+});
