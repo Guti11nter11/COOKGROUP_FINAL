@@ -63,7 +63,7 @@ for g in get("/users/@me/guilds"):
             if isinstance(msgs, list):
                 row["samples"] = [
                     {"bot": m["author"].get("bot", False), "len": len(m.get("content", "")), "content": m.get("content", "")[:1500],
-                     "embeds": [{k: e.get(k) for k in ("title", "description", "fields", "footer", "url")} for e in m.get("embeds", [])][:3],
+                     "embeds": [{k: e.get(k) for k in ("title", "description", "fields", "footer", "url", "color", "thumbnail", "image", "author")} for e in m.get("embeds", [])][:3],
                      "attachments": len(m.get("attachments", [])), "ts": m.get("timestamp")}
                     for m in msgs
                 ]
