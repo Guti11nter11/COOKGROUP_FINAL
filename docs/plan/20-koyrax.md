@@ -1,0 +1,38 @@
+# Koyrax — analysis of the community server and plan (30-11-2026)
+
+GIRA becomes the **Koyrax** bot. Koyrax teaches people to buy tickets, collectibles and sneakers to
+resell. Output language: **English**. Test server = the old private GIRA server (now "Koyrax").
+Tickets go live in the Koyrax community server (~1,060 members) once the owner approves the format.
+
+## How Koyrax is built today (read-only analysis)
+
+- Verticals, one category each: 🎟️ TICKETS EU · 🎫 TICKETS US - ASIA · ⚽ TICKETS FOOTBALL ·
+  TICKET ENTRIES · 👟 SNEAKERS · RAFFLES · 🎮 LUCKY COLLECTIBLES; plus MARKETPLACE (WTB/WTS),
+  GROUPBUY, MONITORS, VIP and "📁 ARCHIVADO n.0 <vertical>" archives per season.
+- Per vertical: `Announcement-X`, `Releases-X` (one card per drop, role ping), `Upcoming`
+  (sign-up links before the drop), and **one channel per item**: `🟢「DD-MM」Item-Name`
+  (🟢 profitable, 🟡 risky, 🟢🟡 mixed), moved to the archive when done.
+- Release card (embed): colour `#0D85C9`, thumbnail = Koyrax logo, image = banner gif, footer
+  "Koyrax Community"; title `<Koyrax11> Name <Koyrax11>`; "<Koyrax8> Exclusive Koyrax <Koyrax8>" +
+  link to the item channel; "<Koyrax2> **General Sale: <t:…:f>**"; bullets with Ticket Limit,
+  `Risk: x / 5`, prices, `Resell Prices: xA - B`, capacity; "<Koyrax20> RESELL LINKS" + links.
+- Sneakers card: date, SKU, Risk, Price, Resell Price, Best Sizes, StockX / GOAT links.
+- Collectibles card: date, Risk, Retail, Resell, Buy Limit, multiplier, eBay / StockX links;
+  item channel with "Drop Times" per product and "Drop Links" per store (Pokémon Center, Amazon…).
+- Item channel posts: `# <Koyrax11> **REMEMBER TO SIGN UP - X** <Koyrax11>`, `<Koyrax20>**SIGN UP LINK**`,
+  `<Koyrax16> [Sign Up X](url)`, `** <Koyrax8> Drop Times & Links <Koyrax8>**`, then the role ping.
+
+## Not replicated (project limits)
+
+FastPass (queue passes generated with tools and proxies), Cart-Check, proxy/account group buys and
+anything that skips queues or automates checkout. Chats, marketplace and support tickets are never
+read or touched.
+
+## Phases
+
+1. **Tickets in Koyrax format, in English** — build and show in the test server (same categories,
+   Releases / Upcoming / item channels / archive), then switch to the community server.
+2. **Sneakers** — only profitable drops (collabs: Travis Scott, Off-White, Fragment, Nigo… and
+   anything with resale ≥ 1.3×). Release feeds + store/raffle pages + resale price (StockX/GOAT).
+3. **Collectibles** — Pokémon TCG sealed (sets, Pokémon Center / Amazon drops), Pop Mart (Labubu),
+   KAWS, Hot Wheels RLC, Funko exclusives; resale from eBay / Cardmarket / StockX.
