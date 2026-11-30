@@ -5,7 +5,7 @@ estructura (categorías, canales, temas, quién puede escribir) y, de los canale
 abiertos donde habla la gente. Nada se imprime en claro: el resultado sale cifrado con la clave
 pública tools/discord/inspect.pub.pem (los logs de GitHub Actions son públicos).
 """
-import json, os, time, urllib.request
+import json, os, re, time, urllib.request
 
 TOKEN = os.environ["DISCORD_BOT_TOKEN"]
 PRIVATE_GIRA = "1568641743853715516"
@@ -55,9 +55,11 @@ for g in get("/users/@me/guilds"):
         view = everyone_can(c, gid, VIEW, base)
         send = everyone_can(c, gid, SEND, base)
         row = {"name": c["name"], "type": c["type"], "category": cats.get(parent), "topic": c.get("topic"), "everyone_view": view, "everyone_send": send, "nsfw": c.get("nsfw", False)}
-        # Solo canales de información: anuncios o donde @everyone no puede escribir.
-        if c["type"] in (0, 5) and (c["type"] == 5 or not send):
-            msgs = get(f"/channels/{c['id']}/messages?limit=30")
+        # Solo canales de información: nunca chats, tickets de soporte, marketplace ni canales de staff/owner.
+        cat = (cats.get(parent) or "").upper()
+        skip = re.search(r"chat|photo|gm|suggest|success|flex|scammer|question|wtb|wts|feedback|meeting|^ticket-|♥|♟|🔔|💡|🌳", c["name"], re.I) or re.search(r"OWNER|STAFF|GENERAL CHAT|MARKETPLACE|^TICKETS$", cat)
+        if c["type"] in (0, 5) and not skip:
+            msgs = get(f"/channels/{c['id']}/messages?limit=8")
             if isinstance(msgs, list):
                 row["samples"] = [
                     {"bot": m["author"].get("bot", False), "len": len(m.get("content", "")), "content": m.get("content", "")[:1500],
