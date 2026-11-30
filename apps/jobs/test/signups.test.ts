@@ -119,3 +119,10 @@ describe("registros: más plataformas y enlaces cortos (25-11)", () => {
     expect(titleMatches("Welcome to nginx", "Chase Atlantic")).toBe(false);
   });
 });
+
+describe("enlaces http (30-11)", () => {
+  it("un enlace http de la web oficial se pasa a https (chaseatlantic.lnk.to/presale)", () => {
+    expect(cleanUrl("http://chaseatlantic.lnk.to/presale")).toBe("https://chaseatlantic.lnk.to/presale");
+    expect(pickSignups([{ text: "Presale", href: "http://chaseatlantic.lnk.to/presale", context: "" }], shows, "chaseatlantic.com").map((l) => l.url)).toEqual(["https://chaseatlantic.lnk.to/presale"]);
+  });
+});

@@ -27,6 +27,8 @@ const DROP_PARAMS = /^(utm_|affil_code$|came_from$|signature$|spn$|bg-color$|bor
 export function cleanUrl(href: string): string | null {
   try {
     const u = new URL(href);
+    // Muchas webs enlazan en http lo que también sirve en https (lnk.to, Seated…): se pasa a https.
+    if (u.protocol === "http:") u.protocol = "https:";
     if (u.protocol !== "https:") return null;
     for (const k of [...u.searchParams.keys()]) {
       if (/queueittoken/i.test(k)) return null; // nunca pases de cola
