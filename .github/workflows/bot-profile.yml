@@ -1,6 +1,7 @@
 name: Perfil del bot (nombre y foto de Koyrax)
 
-# A mano: pone al bot el nombre «Koyrax» y la foto del servidor de Koyrax. No toca nada del servidor.
+# A mano: pone al bot el nombre «Koyrax» y la foto del servidor de Koyrax, y llama «Koyrax» al servidor
+# de pruebas (el antiguo GIRA). No toca nada del servidor de la comunidad.
 
 on:
   workflow_dispatch:
@@ -34,5 +35,8 @@ jobs:
               img = urllib.request.urlopen(urllib.request.Request(f"https://cdn.discordapp.com/icons/{g['id']}/{g['icon']}.{ext}?size=512", headers={"User-Agent": "Koyrax"})).read()
               body["avatar"] = f"data:image/{ext};base64," + base64.b64encode(img).decode()
           code, r = call("PATCH", "/users/@me", body)
-          print("Perfil:", code, "ok" if code == 200 else r)
+          print("Perfil:", code, "ok" if code == 200 else r.get("message"))
+          # Servidor de pruebas (el antiguo GIRA, privado): también se llama Koyrax.
+          code, r = call("PATCH", "/guilds/1568641743853715516", {"name": "Koyrax"})
+          print("Servidor de pruebas:", code, "ok" if code == 200 else r.get("message"))
           PY
