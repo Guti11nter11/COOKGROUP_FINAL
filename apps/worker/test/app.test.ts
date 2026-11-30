@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const SESSION = "a".repeat(64);
 const withSession = { headers: { cookie: `gira_s=${SESSION}` } };
 
-describe("app GIRA (PWA privada)", () => {
+describe("app Koyrax (PWA privada)", () => {
   it("la API exige sesión", async () => {
     expect((await SELF.fetch("https://gira.test/api/feed")).status).toBe(401);
   });
@@ -42,7 +42,7 @@ describe("app GIRA (PWA privada)", () => {
     const res = await SELF.fetch("https://gira.test/app/");
     expect(res.status).toBe(200);
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(await res.text()).toContain("<title>GIRA</title>");
+    expect(await res.text()).toContain("<title>Koyrax</title>");
   });
 
   it("robots: nada indexable", async () => expect(await (await SELF.fetch("https://gira.test/robots.txt")).text()).toContain("Disallow: /"));

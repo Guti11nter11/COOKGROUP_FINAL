@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 /** Cliente del Worker para los trabajos de GitHub Actions (mismo token que /ingest). */
 export const GIRA = process.env.GIRA_URL ?? "https://gira-core.eleven-snk-11.workers.dev";
-export const UA = "GIRA/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)";
+export const UA = "Koyrax/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)";
 
 export function giraToken(): string {
   const key = process.env.TICKETMASTER_API_KEY;

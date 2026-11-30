@@ -8,7 +8,7 @@ const LASTFM = process.env.LASTFM_API_KEY;
 if (!TM || !LASTFM) throw new Error("Faltan TICKETMASTER_API_KEY o LASTFM_API_KEY");
 // Lista de partida (2.000 desde 2026-11-08); además, el radar del catálogo añade solas las giras grandes.
 const LIMIT = Number(process.env.GIRA_ENTITIES ?? 2000);
-const UA = "GIRA/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)";
+const UA = "Koyrax/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** GET JSON con reintentos: un corte puntual (502, "upstream connect error"…) ya no tumba la reconstrucción semanal. */
 const getJson = async (url: string): Promise<any> => {

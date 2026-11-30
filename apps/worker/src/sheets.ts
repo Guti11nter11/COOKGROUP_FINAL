@@ -278,7 +278,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
         await guild.remove(oldest.channel_id);
         await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ?").bind(oldest.artist_id).run();
       }
-      channelId = await guild.createText(channelSlug(artist.name), await guild.categoryWithRoom(base), `Ficha de ${artist.name} · GIRA (solo información)`);
+      channelId = await guild.createText(channelSlug(artist.name), await guild.categoryWithRoom(base), `Ficha de ${artist.name} · Koyrax (solo información)`);
       await env.DB.prepare("INSERT INTO sheet (artist_id, channel_id, updated_at) VALUES (?, ?, ?)").bind(artist_id, channelId, iso).run();
     } else if (sheet?.status === "archived") {
       await guild.move(channelId, await guild.categoryWithRoom(base));

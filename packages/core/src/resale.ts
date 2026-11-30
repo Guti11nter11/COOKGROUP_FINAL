@@ -88,7 +88,7 @@ function estimateCore(s: DemandSignals): Pick<ResaleInfo, "low" | "high" | "conf
     why.push(`solo ${s.dates} ${s.dates === 1 ? "fecha" : "fechas"}`);
   }
   const basis = s.marketsWithoutFace
-    ? `Modelo GIRA (${why.join(", ")}); hay ${s.listings} anuncios de reventa abajo, pero falta el precio oficial para calcular el multiplicador real`
-    : `Modelo GIRA sin datos de mercado todavía: ${why.join(", ")}`;
+    ? `Modelo Koyrax (${why.join(", ")}); hay ${s.listings} anuncios de reventa abajo, pero falta el precio oficial para calcular el multiplicador real`
+    : `Modelo Koyrax sin datos de mercado todavía: ${why.join(", ")}`;
   return { low: round1(low), high: round1(high), confidence: "baja", basis };
 }

@@ -28,7 +28,7 @@ const shows: Show[] = [];
 outer: for (const a of list) {
   const tm = follows.find((f) => fold(f.name) === fold(a.name))?.tmAttractionId;
   if (!tm) {
-    console.log(`· ${a.name}: no es un artista seguido en GIRA`);
+    console.log(`· ${a.name}: no es un artista seguido en Koyrax`);
     continue;
   }
   const page = await get(a.url);

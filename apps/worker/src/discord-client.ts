@@ -1,7 +1,7 @@
 import type { Env } from "./env";
 
 const API = "https://discord.com/api/v10";
-const UA = "DiscordBot (https://github.com/Guti11nter11/COOKGROUP_FINAL, 0.1) GIRA";
+const UA = "DiscordBot (https://github.com/Guti11nter11/COOKGROUP_FINAL, 0.1) Koyrax";
 
 export function discordFetch(env: Pick<Env, "DISCORD_BOT_TOKEN">, method: string, path: string, body?: unknown): Promise<Response> {
   return fetch(`${API}${path}`, {

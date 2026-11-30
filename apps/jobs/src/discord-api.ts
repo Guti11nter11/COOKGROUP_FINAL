@@ -1,5 +1,5 @@
 const API = "https://discord.com/api/v10";
-const UA = "DiscordBot (https://github.com/Guti11nter11/COOKGROUP_FINAL, 0.1) GIRA";
+const UA = "DiscordBot (https://github.com/Guti11nter11/COOKGROUP_FINAL, 0.1) Koyrax";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

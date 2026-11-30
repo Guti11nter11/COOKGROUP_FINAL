@@ -208,7 +208,7 @@ export async function updateStatusPanel(env: Env, now: Date): Promise<boolean> {
   const last = await env.DB.prepare("SELECT started_at, ok FROM job_run ORDER BY id DESC LIMIT 1").first<{ started_at: string; ok: number | null }>();
   const ok = last?.ok === 1 && now.getTime() - Date.parse(last.started_at) < 15 * 60_000;
   const text = [
-    `## ${ok ? "🟢" : "🟠"} Estado de GIRA`,
+    `## ${ok ? "🟢" : "🟠"} Estado de Koyrax`,
     `Último ciclo: <t:${Math.floor(Date.parse(last?.started_at ?? now.toISOString()) / 1000)}:R>${ok ? "" : " · revisar"}`,
     `Seguidos: **${c?.follows ?? 0}** (sin tope: cada gira grande que sale se añade sola) · fechas futuras: **${c?.shows ?? 0}**`,
     `Catálogo de Ticketmaster: Europa, Latinoamérica y EE. UU./Canadá, 11 veces al día`,
@@ -251,7 +251,7 @@ export async function announceCalendar(env: Env, origin: string): Promise<void> 
     env,
     ch.id,
     [
-      "📱 **App GIRA para el iPhone**",
+      "📱 **App Koyrax para el iPhone**",
       `1. Abre en Safari: ${setup}`,
       "2. Pulsa *Registrar con Face ID* (solo hace falta una vez; la sesión dura un año).",
       "3. Compartir → *Añadir a pantalla de inicio*, ábrela desde ahí y activa las notificaciones en Ajustes.",

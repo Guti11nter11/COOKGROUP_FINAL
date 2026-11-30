@@ -38,7 +38,7 @@ describe("renderArtistSheet (formato tipo Akari)", () => {
 
   it("cabecera: gira con estrellas, países, límite, reventa para comparar y enlaces; nada de aforo total ni fuentes", () => {
     const head = msgs[0]!;
-    expect(head).toMatch(/^# 🎤 U2 — The Greatest Show On Earth World Tour 2027 ⭐⭐⭐\n/);
+    expect(head).toMatch(/^# <a:Koyrax11:1400819770852642917> U2 — The Greatest Show On Earth World Tour 2027 ⭐⭐⭐ <a:Koyrax11:1400819770852642917>\n/);
     expect(head).toContain("🇪🇸");
     expect(head).toContain("🇬🇧");
     expect(head).toContain("**Límite de entradas:** **4** por persona");
@@ -168,7 +168,7 @@ describe("qué fechas van en la ficha", () => {
     expect(sheetShows("RAYE", [bst, raye]).map((x) => x.sourceId)).toEqual(["h2"]);
   });
   it("título sin repetir el nombre cuando la gira no tiene nombre propio", () =>
-    expect(renderArtistSheet({ name: "The Game" }, [show("g", "NL", "Utrecht", "2027-03-28", [["general", "Venta general", "2026-11-09T09:00:00Z"]], { name: "The Game" })], NOW)[0]).toMatch(/^# 🎤 The Game\n/));
+    expect(renderArtistSheet({ name: "The Game" }, [show("g", "NL", "Utrecht", "2027-03-28", [["general", "Venta general", "2026-11-09T09:00:00Z"]], { name: "The Game" })], NOW)[0]).toMatch(/^# <a:Koyrax11:1400819770852642917> The Game <a:Koyrax11:1400819770852642917>\n/));
 
   it("una reventa oficial no cuenta como venta por llegar", () => {
     const s = show("r", "ES", "Madrid", "2027-05-01", [["official_resale", "Reventa oficial", "2026-12-01T10:00:00Z"], ["general", "Venta general", "2026-10-01T09:00:00Z"]]);
@@ -403,7 +403,7 @@ describe("revisión 17:47 (13-11)", () => {
     ];
     const t = renderArtistSheet({ name: "Monster Jam" }, s, NOW).join("\n");
     expect(t.match(/^## 🎟️ .*Day 2$/gm)).toHaveLength(1);
-    expect(t).toContain("# 🎤 Monster Jam — 2027");
+    expect(t).toContain("# <a:Koyrax11:1400819770852642917> Monster Jam — 2027");
   });
 });
 
@@ -433,7 +433,7 @@ describe("revisión 17:47 (16-11)", () => {
     const base = show("1", "IT", "Firenze", "2027-06-26", [["general", "Venta generale", "2026-11-20T09:00:00Z"]], { name: "Evanescence + TBA", url: "https://www.ticketmaster.it/biglietti/evanescence-firenze-26-06-2027/event/98jswvq485vh" });
     const mc = { ...base, sourceId: "2", url: `${base.url}/mastercard-preferred`, venue: { ...base.venue, tmId: "V2" } };
     expect(sheetShows("Evanescence", [base, mc]).map((s) => s.sourceId)).toEqual(["1"]);
-    expect(renderArtistSheet({ name: "Evanescence", tier: 2 }, [base, mc], NOW)[0]).toMatch(/^# 🎤 Evanescence ⭐⭐/);
+    expect(renderArtistSheet({ name: "Evanescence", tier: 2 }, [base, mc], NOW)[0]).toMatch(/^# <a:Koyrax11:1400819770852642917> Evanescence ⭐⭐/);
   });
 });
 
@@ -456,7 +456,7 @@ describe("revisión 17:47 (18-11)", () => {
 describe("revisión 09:47 (20-11)", () => {
   it("el nombre del artista con «The» delante no se repite como título", () => {
     const s = [show("1", "GB", "Belfast", "2027-02-21", [["general", "Venta general", "2026-11-27T10:00:00Z"]], { name: "The Harlem Globetrotters" })];
-    expect(renderArtistSheet({ name: "Harlem Globetrotters", tier: 2 }, s, NOW)[0]).toMatch(/^# 🎤 Harlem Globetrotters ⭐⭐/);
+    expect(renderArtistSheet({ name: "Harlem Globetrotters", tier: 2 }, s, NOW)[0]).toMatch(/^# <a:Koyrax11:1400819770852642917> Harlem Globetrotters ⭐⭐/);
   });
 });
 
@@ -485,7 +485,7 @@ describe("revisión 17:47 (20-11)", () => {
 describe("revisión 09:47 (21-11)", () => {
   it("el título quita el patrocinador («X presents») y el nombre del artista al final", () => {
     const s = [show("b", "GB", "London", "2027-07-03", [["general", "Venta general", "2026-11-27T10:00:00Z"]], { name: "American Express presents BST Hyde Park - Billie Eilish" })];
-    expect(renderArtistSheet({ name: "Billie Eilish", tier: 2 }, s, NOW)[0]).toMatch(/^# 🎤 Billie Eilish — BST Hyde Park ⭐⭐\n/);
+    expect(renderArtistSheet({ name: "Billie Eilish", tier: 2 }, s, NOW)[0]).toMatch(/^# <a:Koyrax11:1400819770852642917> Billie Eilish — BST Hyde Park ⭐⭐ <a:Koyrax11:1400819770852642917>\n/);
   });
 });
 
@@ -625,11 +625,11 @@ describe("promotoras del Reino Unido (25-11)", () => {
 describe("fichas de los ascendidos (25-11)", () => {
   it("título con raya larga: sin raya doble", () => {
     const s = [show("c", "DE", "Köln", "2027-04-16", [["general", "Venta general", "2026-12-04T09:00:00Z"]], { name: "Chase Atlantic — DON’T LOOK DOWN TOUR" })];
-    expect(renderArtistSheet({ name: "Chase Atlantic", tier: 2 }, s, NOW)[0]).toMatch(/^# 🎤 Chase Atlantic — DON’T LOOK DOWN TOUR ⭐⭐\n/);
+    expect(renderArtistSheet({ name: "Chase Atlantic", tier: 2 }, s, NOW)[0]).toMatch(/^# <a:Koyrax11:1400819770852642917> Chase Atlantic — DON’T LOOK DOWN TOUR ⭐⭐ <a:Koyrax11:1400819770852642917>\n/);
   });
   it("«With Guests X + Y» no es título de gira", () => {
     const s = [show("t", "GB", "London", "2027-06-01", [["general", "Venta general", "2026-12-04T09:00:00Z"]], { name: "Two Door Cinema Club - With Guests Friendly Fires + Danny Griffiths" })];
-    expect(renderArtistSheet({ name: "Two Door Cinema Club", tier: 2 }, s, NOW)[0]).toMatch(/^# 🎤 Two Door Cinema Club ⭐⭐\n/);
+    expect(renderArtistSheet({ name: "Two Door Cinema Club", tier: 2 }, s, NOW)[0]).toMatch(/^# <a:Koyrax11:1400819770852642917> Two Door Cinema Club ⭐⭐ <a:Koyrax11:1400819770852642917>\n/);
   });
   it("la misma fecha listada aparte para una preventa (…/event/id/mastercard-presale) se junta con la normal", () => {
     const base = show("it1", "IT", "Milano", "2027-04-13", [["general", "Venta general", "2026-12-04T09:00:00Z"]], { name: "Chase Atlantic", url: "https://www.ticketmaster.it/biglietti/x/event/ifogf6viyn45", venue: { tmId: "V1", name: "Unipol Dome", city: "Milano", country: "IT", tz: "Europe/Rome" } });

@@ -169,7 +169,7 @@ export default {
         { headers: { "X-Robots-Tag": "noindex, nofollow" } },
       );
     }
-    return new Response("GIRA", { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow" } });
+    return new Response("Koyrax", { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow" } });
   },
 
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

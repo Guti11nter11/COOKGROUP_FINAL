@@ -19,7 +19,7 @@ type ChannelSpec = { name: string; kind: "text" | "announcement" | "forum"; topi
  */
 export const LAYOUT: { name: string; channels: ChannelSpec[] }[] = [
   { name: "📌 INICIO", channels: [
-    { name: "bienvenida", kind: "text", topic: "Qué es GIRA y cómo usarla" },
+    { name: "bienvenida", kind: "text", topic: "Qué es Koyrax y cómo usarla" },
     { name: "estado", kind: "text", topic: "Salud del radar (automático)" },
   ] },
   { name: "📅 CALENDARIO", channels: [
@@ -171,7 +171,7 @@ export function renderAlertMessage(
     description: `**${s.name}**\n${s.venue.name}, ${s.venue.city} (${s.venue.country}) · ${when}`.slice(0, 4096),
     color: COLORS[a.kind],
     fields,
-    footer: { text: `GIRA · Ticketmaster · ${"⭐".repeat(a.tier)}` },
+    footer: { text: `Koyrax · Ticketmaster · ${"⭐".repeat(a.tier)}` },
   };
   const silent = decideDelivery(a, nowUtc) === "silent";
   return { content: "", embeds: [embed], ...(silent ? { flags: 4096 as const } : {}) };

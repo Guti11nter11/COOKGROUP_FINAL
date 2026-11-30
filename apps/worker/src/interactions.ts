@@ -106,7 +106,7 @@ export async function handleInteraction(env: Env, raw: string, now: Date): Promi
   if (i.data.name === "livenation") {
     const url = opt("url").replace(/[?#].*$/, "");
     if (!(await addLnPage(env, url, now))) return reply("Pásame el enlace de la página del evento de Live Nation (p. ej. https://www.livenation.es/event/…-edp1708667).");
-    return reply("🎟️ Hecho: GIRA leerá esa página y las demás fechas de la gira 4 veces al día; sus preventas (con su hora) entrarán en la ficha y en los recordatorios.");
+    return reply("🎟️ Hecho: Koyrax leerá esa página y las demás fechas de la gira 4 veces al día; sus preventas (con su hora) entrarán en la ficha y en los recordatorios.");
   }
   if (i.data.name === "gmail") {
     // Solo administradores (el propietario): la clave permite mandar correos al Worker. La respuesta es efímera.
@@ -118,7 +118,7 @@ export async function handleInteraction(env: Env, raw: string, now: Date): Promi
         `2. Pega el script: <${GMAIL_SCRIPT}> (botón *Raw*, copiar todo).`,
         "3. ⚙️ **Configuración del proyecto → Propiedades del script → Añadir**: `GIRA_TOKEN` =",
         `\`${await inboxToken(env)}\``,
-        "4. Arriba elige la función `instalar` → **Ejecutar** → acepta los permisos de Google (leer Gmail y conectar con GIRA).",
+        "4. Arriba elige la función `instalar` → **Ejecutar** → acepta los permisos de Google (leer Gmail y conectar con Koyrax).",
         "Desde ese momento, cada 5 min lee tus correos nuevos de preventas y pone **un** código y **un** enlace por preventa en la ficha (🔐 Tu acceso). No guarda los correos.",
         "-# No compartas esta clave. Si la pierdes, vuelve a usar /gmail.",
       ].join("\n"),

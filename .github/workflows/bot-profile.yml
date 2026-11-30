@@ -1,0 +1,38 @@
+name: Perfil del bot (nombre y foto de Koyrax)
+
+# A mano: pone al bot el nombre «Koyrax» y la foto del servidor de Koyrax. No toca nada del servidor.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nombre y foto
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, base64, urllib.request
+          T = os.environ["DISCORD_BOT_TOKEN"]
+          H = {"Authorization": f"Bot {T}", "User-Agent": "Koyrax (profile)", "Content-Type": "application/json"}
+          def call(method, path, body=None):
+              req = urllib.request.Request("https://discord.com/api/v10" + path, method=method, headers=H, data=json.dumps(body).encode() if body else None)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r: return r.status, json.load(r)
+              except urllib.error.HTTPError as e: return e.code, json.load(e)
+          _, guilds = call("GET", "/users/@me/guilds")
+          g = next((x for x in guilds if x["name"].lower().startswith("koyrax")), None)
+          body = {"username": "Koyrax"}
+          if g and g.get("icon"):
+              ext = "gif" if g["icon"].startswith("a_") else "png"
+              img = urllib.request.urlopen(urllib.request.Request(f"https://cdn.discordapp.com/icons/{g['id']}/{g['icon']}.{ext}?size=512", headers={"User-Agent": "Koyrax"})).read()
+              body["avatar"] = f"data:image/{ext};base64," + base64.b64encode(img).decode()
+          code, r = call("PATCH", "/users/@me", body)
+          print("Perfil:", code, "ok" if code == 200 else r)
+          PY

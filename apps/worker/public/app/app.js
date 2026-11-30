@@ -85,8 +85,8 @@ async function gate() {
   const canRegister = !!setup;
   view.innerHTML = `
     <section class="gate">
-      <div class="big">GIRA</div>
-      <p>${canRegister ? "Registra este iPhone con Face ID. Solo hace falta una vez." : status.registered ? "Entra con Face ID." : "Abre el enlace de alta que GIRA publicó en el canal #estado de tu Discord."}</p>
+      <div class="big">Koyrax</div>
+      <p>${canRegister ? "Registra este iPhone con Face ID. Solo hace falta una vez." : status.registered ? "Entra con Face ID." : "Abre el enlace de alta que Koyrax publicó en el canal #estado de tu Discord."}</p>
       ${canRegister || status.registered ? `<button id="go">${canRegister ? "Registrar con Face ID" : "Entrar con Face ID"}</button>` : ""}
       <div class="msg" id="msg" role="status"></div>
     </section>`;
@@ -191,7 +191,7 @@ function ajustes() {
   const perm = "Notification" in window ? Notification.permission : "unsupported";
   return `<h1>Ajustes</h1>
     <section class="panel"><h2>Notificaciones</h2>
-      <p>${!standalone ? "Primero añade GIRA a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí." : perm === "granted" ? "Activadas en este iPhone. De noche solo suenan las urgentes." : "Avisos de preventas, recordatorios 1 h y 10 min antes y novedades de tus giras."}</p>
+      <p>${!standalone ? "Primero añade Koyrax a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí." : perm === "granted" ? "Activadas en este iPhone. De noche solo suenan las urgentes." : "Avisos de preventas, recordatorios 1 h y 10 min antes y novedades de tus giras."}</p>
       <button id="push" ${!standalone || perm === "granted" ? "disabled" : ""}>${perm === "granted" ? "Notificaciones activadas" : "Activar notificaciones"}</button>
       <div class="msg" id="pmsg" role="status"></div></section>
     <section class="panel"><h2>Calendario</h2>
@@ -199,13 +199,13 @@ function ajustes() {
       <a class="button secondary" id="cal" href="#ajustes">Suscribirme al calendario</a></section>
     <section class="panel"><h2>Discord</h2>
       <p>Canales por artista, recordatorios y resúmenes de las 21:00 y las 08:00.</p>
-      <a class="button secondary" href="https://discord.com/channels/${state.feed.guildId}">Abrir el servidor GIRA</a></section>`;
+      <a class="button secondary" href="https://discord.com/channels/${state.feed.guildId}">Abrir el servidor Koyrax</a></section>`;
 }
 
 async function enablePush() {
   const msg = $("#pmsg");
   try {
-    if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") throw new Error("Permiso denegado. Puedes cambiarlo en Ajustes del iPhone → Notificaciones → GIRA.");
+    if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") throw new Error("Permiso denegado. Puedes cambiarlo en Ajustes del iPhone → Notificaciones → Koyrax.");
     const reg = await navigator.serviceWorker.ready;
     const { publicKey } = await api("/api/push/key");
     const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBuf(publicKey) }));
@@ -242,7 +242,7 @@ async function load() {
     if (e.status === 401) return gate();
     try { state.feed = JSON.parse(localStorage.getItem("gira-feed")); } catch {}
     if (!state.feed) {
-      view.innerHTML = `<p class="empty">Sin conexión y sin datos guardados. Vuelve a abrir GIRA cuando tengas red.</p>`;
+      view.innerHTML = `<p class="empty">Sin conexión y sin datos guardados. Vuelve a abrir Koyrax cuando tengas red.</p>`;
       return;
     }
   }

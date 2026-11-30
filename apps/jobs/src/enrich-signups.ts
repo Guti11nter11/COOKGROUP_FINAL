@@ -28,7 +28,7 @@ async function homepageOf(mbid: string | null): Promise<string | null> {
   return rel?.url?.resource.replace(/^http:/, "https:") ?? null;
 }
 
-const UA = "Mozilla/5.0 (compatible; GIRA personal tour radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)";
+const UA = "Mozilla/5.0 (compatible; Koyrax personal tour radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)";
 
 /** Sin web en MusicBrainz: «nombre.com» y variantes, solo si el título de la página nombra al artista. */
 async function guessHomepage(name: string): Promise<string | null> {
@@ -74,7 +74,7 @@ type Page = {
 
 /** Enlaces de una página ya renderizada (los widgets de giras se pintan con JavaScript). */
 async function linksOf(browser: Browser, url: string): Promise<RawLink[]> {
-  const page = await browser.newPage({ userAgent: "Mozilla/5.0 (compatible; GIRA personal tour radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)" });
+  const page = await browser.newPage({ userAgent: "Mozilla/5.0 (compatible; Koyrax personal tour radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)" });
   try {
     await page.goto(url, { waitUntil: "networkidle", timeout: 40000 }).catch(() => undefined);
     await page.waitForTimeout(3000);
@@ -92,7 +92,7 @@ async function linksOf(browser: Browser, url: string): Promise<RawLink[]> {
 
 /** El enlace abre una página que existe (no "page not found"). Ante la duda, se considera vivo. */
 async function isAlive(browser: Browser, url: string): Promise<boolean> {
-  const page = await browser.newPage({ userAgent: "Mozilla/5.0 (compatible; GIRA personal tour radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)" });
+  const page = await browser.newPage({ userAgent: "Mozilla/5.0 (compatible; Koyrax personal tour radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)" });
   try {
     const res = (await page.goto(url, { waitUntil: "networkidle", timeout: 30000 }).catch(() => null)) as { status?: () => number } | null;
     if (res?.status && res.status() === 404) return false;

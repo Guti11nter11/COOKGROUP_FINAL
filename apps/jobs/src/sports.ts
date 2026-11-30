@@ -11,7 +11,7 @@ import { aiJson } from "./ai";
 import { gira } from "./gira-client";
 import { addedLines, relevantLines, robotsAllows } from "./sports-lib";
 
-const UA = "Mozilla/5.0 (compatible; GIRA personal ticket radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)";
+const UA = "Mozilla/5.0 (compatible; Koyrax personal ticket radar; +https://github.com/Guti11nter11/COOKGROUP_FINAL)";
 const STATE = ".sports-state/state.json";
 const pages = (JSON.parse(readFileSync("data/sports-pages.json", "utf8")) as { pages: { name: string; channel: string; url: string }[] }).pages;
 const state: Record<string, string[]> = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};

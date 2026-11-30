@@ -3,7 +3,7 @@ import { normalizeName, pickAttraction, pickDeezer, type Candidate } from "./res
 
 const TM = process.env.TICKETMASTER_API_KEY;
 if (!TM) throw new Error("Falta TICKETMASTER_API_KEY");
-const UA = "GIRA/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)";
+const UA = "Koyrax/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Seed = { name: string; tier: 1 | 2 | 3 };

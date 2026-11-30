@@ -137,7 +137,7 @@ export function renderDigest(slots: SaleSlot[], news: { artist: string; text: st
   if (next.length) {
     for (const [, list] of byDay(next)) parts.push([`## 📅 ${dayFmt.format(new Date(list[0]!.startsAt))}`, ...artistLines(list)].join("\n"));
   } else parts.push("Sin preventas ni ventas en las próximas 48 h.");
-  parts.push("-# Horas de Madrid · GIRA · solo información, compras tú");
+  parts.push("-# Horas de Madrid · Koyrax · solo información, compras tú");
   return packText(parts);
 }
 
@@ -219,10 +219,10 @@ export function toIcs(slots: SaleSlot[], now: Date): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//GIRA//Radar personal//ES",
+    "PRODID:-//Koyrax//Radar personal//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:GIRA · preventas",
+    "X-WR-CALNAME:Koyrax · preventas",
     "X-WR-TIMEZONE:Europe/Madrid",
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     ...events.flat(),

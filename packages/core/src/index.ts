@@ -14,3 +14,4 @@ export * from "./schedule";
 export * from "./inbox";
 export * from "./livenation";
 export * from "./dice";
+export * from "./brand";

@@ -23,7 +23,7 @@ export async function dispatchJobs(env: Env, now: Date): Promise<string[]> {
       headers: {
         authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
         accept: "application/vnd.github+json",
-        "user-agent": "GIRA-worker",
+        "user-agent": "Koyrax-worker",
         "x-github-api-version": "2022-11-28",
         "content-type": "application/json",
       },

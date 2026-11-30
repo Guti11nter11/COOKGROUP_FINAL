@@ -1,6 +1,7 @@
 import { presaleGuide, type SaleKind } from "./presale";
 import { isPackageName, stripQueueToken, type SaleWindow, type Show } from "./ticketmaster";
 import { accessFor, type PresaleAccess } from "./inbox";
+import { KOYRAX } from "./brand";
 
 /** Nombre de canal de Discord para una entidad: "Guns N' Roses" → "guns-n-roses". */
 export function channelSlug(name: string): string {
@@ -374,7 +375,7 @@ function howToJoin(w: SaleWindow, ss: Show[], extras: SheetExtras, artist = ""):
     const links = [...specific, ...generic].filter((l, i, a) => a.findIndex((o) => o.url === l.url || label(o) === label(l)) === i).slice(0, 6);
     if (links.length === 1) parts.push(`Registro **[AQUÍ](${links[0]!.url})**`);
     else if (links.length) parts.push(`Registro: ${links.map((l) => `[${label(l)}](${l.url})`).join(" · ")}`);
-    else if (!w.url) parts.push(`registro aún no localizado${extras.homepage ? ` — mira la [web oficial](${extras.homepage})` : " (GIRA lo sigue buscando)"}`);
+    else if (!w.url) parts.push(`registro aún no localizado${extras.homepage ? ` — mira la [web oficial](${extras.homepage})` : " (Koyrax lo sigue buscando)"}`);
   }
   if (!parts.length) parts.push(REQUIREMENT[w.kind]);
   if (w.kind === "lottery") parts.unshift(LOTTERY);
@@ -429,7 +430,7 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
   const stars = artist.tier ? ` ${"⭐".repeat(Math.min(3, artist.tier))}` : "";
 
   const head = [
-    `${noTitle || fold(title) === fold(artist.name) ? `# 🎤 ${artist.name}` : `# 🎤 ${artist.name} — ${title}`}${stars}`,
+    `${noTitle || fold(title) === fold(artist.name) ? `# ${KOYRAX.title} ${artist.name}` : `# ${KOYRAX.title} ${artist.name} — ${title}`}${stars} ${KOYRAX.title}`,
     `${countries.join(" ")} · ${live.length} ${live.length === 1 ? "fecha" : "fechas"}`,
     "",
     `**Límite de entradas:** ${limit ?? "sin confirmar todavía"}`,
@@ -577,5 +578,5 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
         : [...how, ...slots.flatMap(([t, list]) => [whenOf(t), ...datesOf(list)])];
     return [`## 🎟️ ${w.label}`, ...body].join("\n");
   });
-  return sections(head, renderPrices(live, extras.prices ?? {}), signup, datesMsg, [...blocks, `-# Actualizado <t:${Math.floor(now.getTime() / 1000)}:R> · GIRA · solo información, compras tú`]);
+  return sections(head, renderPrices(live, extras.prices ?? {}), signup, datesMsg, [...blocks, `-# Actualizado <t:${Math.floor(now.getTime() / 1000)}:R> · Koyrax · solo información, compras tú`]);
 }

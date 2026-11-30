@@ -10,7 +10,7 @@ const GUILD = "1568641743853715516";
 const NOW = new Date("2026-11-08T12:00:00Z"); // minuto 0 → barrido completo, de día
 const LATER = new Date("2026-11-08T13:00:00Z"); // ciclo siguiente, fuera de la ventana de "mismo anuncio"
 const CHANNELS = [
-  { id: "C_DECOY", name: "nuevas-giras", type: 0, parent_id: null }, // homónimo fuera de las categorías de GIRA
+  { id: "C_DECOY", name: "nuevas-giras", type: 0, parent_id: null }, // homónimo fuera de las categorías de Koyrax
   { id: "X", name: "🚨 ALERTAS", type: 4, parent_id: null },
   { id: "CAT_G", name: "🎤 GIRAS", type: 4, parent_id: null },
   { id: "CAT_A", name: "📦 ARCHIVO", type: 4, parent_id: null },

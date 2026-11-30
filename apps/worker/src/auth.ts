@@ -74,10 +74,10 @@ export async function handleAuth(env: Env, req: Request, url: URL): Promise<Resp
   if (url.pathname === "/api/auth/register/options") {
     if (!same(String(body.setup ?? ""), await setupToken(env))) return json({ error: "Código de alta no válido" }, { status: 403 });
     const options = await generateRegistrationOptions({
-      rpName: "GIRA",
+      rpName: "Koyrax",
       rpID,
       userName: "propietario",
-      userDisplayName: "GIRA",
+      userDisplayName: "Koyrax",
       attestationType: "none",
       authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
       excludeCredentials: keys.map((k) => ({ id: k.id })),

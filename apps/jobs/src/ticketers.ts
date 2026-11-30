@@ -66,13 +66,13 @@ const day = new Date().toISOString().slice(0, 10);
 if (state.axsDay !== day) {
   state.axs ??= {};
   const followed = (JSON.parse(readFileSync("data/artists.resolved.json", "utf8")) as { name: string; tier: number }[]).filter((a) => a.tier >= 2).map((a) => a.name);
-  const index = await fetch("https://www.static.discovery-prod.axs.com/uploads/sitemaps/sitemap_index.xml", { headers: { "User-Agent": "GIRA/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)" } })
+  const index = await fetch("https://www.static.discovery-prod.axs.com/uploads/sitemaps/sitemap_index.xml", { headers: { "User-Agent": "Koyrax/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)" } })
     .then((r) => (r.ok ? r.text() : ""))
     .catch(() => "");
   const maps = [...index.matchAll(/<loc>([^<]*sitemap_event_(uk|de|fr|se)(_\d+)?\.xml)<\/loc>/g)].map((m) => m[1]!);
   const found = new Map<string, { url: string; id: number }[]>();
   for (const map of maps) {
-    const xml = await fetch(map, { headers: { "User-Agent": "GIRA/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)" } }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+    const xml = await fetch(map, { headers: { "User-Agent": "Koyrax/0.1 (+https://github.com/Guti11nter11/COOKGROUP_FINAL)" } }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
     for (const [artist, events] of axsMatchAll(xml, followed)) found.set(artist, [...(found.get(artist) ?? []), ...events]);
     await new Promise((r) => setTimeout(r, 2000)); // Crawl-delay: 2
   }

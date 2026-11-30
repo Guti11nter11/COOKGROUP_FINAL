@@ -49,7 +49,7 @@ beforeEach(async () => {
 
 const at = (p: string) => posts.filter((x) => x.path === `/api/v10/channels/${p}/messages`);
 
-describe("reloj de GIRA", () => {
+describe("reloj de Koyrax", () => {
   it("1 h antes: un único recordatorio agrupado (las dos fechas) y que suena", async () => {
     await runCalendar(env, new Date("2026-11-10T08:05:00Z"));
     const rec = at("C_REC");

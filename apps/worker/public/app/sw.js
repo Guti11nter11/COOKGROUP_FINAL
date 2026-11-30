@@ -23,7 +23,7 @@ self.addEventListener("fetch", (e) => {
   );
 });
 self.addEventListener("push", (e) => {
-  let msg = { title: "GIRA", body: "", url: "/app/" };
+  let msg = { title: "Koyrax", body: "", url: "/app/" };
   try { msg = { ...msg, ...e.data.json() }; } catch {}
   e.waitUntil(self.registration.showNotification(msg.title, { body: msg.body, tag: msg.tag, data: { url: msg.url }, icon: "/app/icon-192.png", badge: "/app/icon-192.png" }));
 });

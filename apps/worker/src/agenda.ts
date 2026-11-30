@@ -61,7 +61,7 @@ export async function postAgenda(env: Env, body: { sections?: { channel: string;
       ...(s.lines.length ? [`## ${s.title}`, ...s.lines.slice(0, 20)] : []),
       ...(tm.length ? ["## 🎟️ A la venta o por salir en Ticketmaster", ...tm] : []),
       ...(!s.lines.length && !tm.length ? ["Sin ventas a la vista ahora mismo. Los avisos nuevos llegan a este canal."] : []),
-      `-# Actualizado ${ts(now.toISOString(), "R")} · GIRA · solo información, compras tú`,
+      `-# Actualizado ${ts(now.toISOString(), "R")} · Koyrax · solo información, compras tú`,
     ];
     const msgs = pack(blocks);
     const key = `agenda|${s.channel}`;

@@ -1,6 +1,6 @@
 {
-  "name": "GIRA",
-  "short_name": "GIRA",
+  "name": "Koyrax",
+  "short_name": "Koyrax",
   "description": "Radar personal de preventas y giras",
   "start_url": "/app/",
   "scope": "/app/",

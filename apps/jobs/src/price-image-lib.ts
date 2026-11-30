@@ -36,5 +36,5 @@ li:first-child{border-top:0}
 li span{color:rgba(235,217,180,.85)}
 li b{color:#3FC1A9;font-weight:800;white-space:nowrap}
 footer{margin-top:20px;font-size:12px;color:rgba(235,217,180,.45)}
-</style></head><body><div id="card"><header><h1><small>Precios oficiales</small>${esc(artist)}${tour ? `<br><span style="font-size:20px;font-weight:600;opacity:.8">${esc(tour)}</span>` : ""}</h1><div class="tag">GIRA · solo información</div></header><main>${cols}</main><footer>Precio por entrada en la venta oficial. Pueden cambiar o añadirse gastos de gestión.</footer></div></body></html>`;
+</style></head><body><div id="card"><header><h1><small>Precios oficiales</small>${esc(artist)}${tour ? `<br><span style="font-size:20px;font-weight:600;opacity:.8">${esc(tour)}</span>` : ""}</h1><div class="tag">Koyrax · solo información</div></header><main>${cols}</main><footer>Precio por entrada en la venta oficial. Pueden cambiar o añadirse gastos de gestión.</footer></div></body></html>`;
 }
