@@ -1,0 +1,30 @@
+name: Inspeccionar servidores de Discord (solo lectura, cifrado)
+
+# A mano: estructura de los servidores donde está el bot (salvo el privado de GIRA) y formato de sus
+# canales de información. El resultado sale cifrado con tools/discord/inspect.pub.pem: los logs son
+# públicos y nunca muestran contenido de Discord en claro.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer y cifrar
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 tools/discord/inspect.py
+          openssl rand -hex 32 > /tmp/k
+          gzip -9 /tmp/inspect.json
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/inspect.json.gz -out /tmp/inspect.enc -pass file:/tmp/k
+          openssl pkeyutl -encrypt -pubin -inkey tools/discord/inspect.pub.pem -in /tmp/k -out /tmp/k.enc
+          echo "CLAVE:$(base64 -w0 /tmp/k.enc)"
+          echo "DATOS:$(base64 -w0 /tmp/inspect.enc)"
+          rm -f /tmp/k /tmp/inspect.json.gz
