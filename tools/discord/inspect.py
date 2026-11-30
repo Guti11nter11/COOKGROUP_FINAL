@@ -57,7 +57,7 @@ for g in get("/users/@me/guilds"):
         row = {"name": c["name"], "type": c["type"], "category": cats.get(parent), "topic": c.get("topic"), "everyone_view": view, "everyone_send": send, "nsfw": c.get("nsfw", False)}
         # Solo canales de información: anuncios o donde @everyone no puede escribir.
         if c["type"] in (0, 5) and (c["type"] == 5 or not send):
-            msgs = get(f"/channels/{c['id']}/messages?limit=15")
+            msgs = get(f"/channels/{c['id']}/messages?limit=30")
             if isinstance(msgs, list):
                 row["samples"] = [
                     {"bot": m["author"].get("bot", False), "len": len(m.get("content", "")), "content": m.get("content", "")[:1500],
