@@ -269,19 +269,22 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     }
     // Ficha activa sin cambios ni avisos pendientes: no hace falta Discord (no gasta cupo de la pasada).
     const extras = active ? await loadExtras(env, artist_id, shows, now) : {};
-    const msgs = active
-      ? [CARD + JSON.stringify(renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, sheet?.channel_id)), ...renderArtistSheet({ name: artist.name, tier: artist.tier }, shows, now, extras)]
-      : [];
+    // La tarjeta de Koyrax no va en el canal (decisión del propietario, 01-12): se guarda para el Daily
+    // Release y el aviso de gira nueva.
+    const msgs = active ? renderArtistSheet({ name: artist.name, tier: artist.tier }, shows, now, extras) : [];
+    let card = active ? renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, sheet?.channel_id) : null;
     const drop = ticketDrop(artist.name, shows, now, extras, artist.tier);
     const channelName = koyraxChannelName(artist.name, drop.risk, drop.dropAt);
     // Imagen de precios (si el trabajo de enriquecer la generó): sustituye al texto del mensaje de precios.
     const img = active ? await env.DB.prepare("SELECT hash, mime FROM price_image WHERE artist_id = ?").bind(artist_id).first<{ hash: string; mime: string }>() : null;
-    let hash = stableHash(msgs.join("\u0000").replace(/-# (Actualizado|Updated) <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
+    const hash = stableHash(msgs.join("\u0000").replace(/-# (Actualizado|Updated) <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
     const pending = await env.DB.prepare("SELECT 1 AS x FROM delivery WHERE artist_id = ? AND status = 'pending' LIMIT 1").bind(artist_id).first();
     if (active && sheet?.status === "active" && hash === sheet.content_hash && !pending) {
       if (!sheet.tracked_sale || !sheet.rendered_json) {
         await env.DB.prepare("UPDATE sheet SET tracked_sale = 1, rendered_json = ? WHERE artist_id = ?").bind(JSON.stringify(msgs), artist_id).run();
       }
+      // La tarjeta (para el Daily Release) se guarda aunque la ficha no cambie.
+      if (card) await env.DB.prepare("UPDATE sheet SET card_json = ? WHERE artist_id = ?").bind(JSON.stringify(card), artist_id).run();
       continue;
     }
     if (++touched > maxDiscordArtists) {
@@ -331,10 +334,8 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     // Nombre de Koyrax («🟢「13-11」Name»): cambia con el drop o el riesgo.
     await guild.rename(channelId, channelName).catch((e) => console.log(`renombrar ${artist.name}: ${String(e)}`));
     // La tarjeta enlaza a su propio canal (en un canal nuevo aún no se conocía el id).
-    if (!sheet?.channel_id) {
-      msgs[0] = CARD + JSON.stringify(renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, channelId));
-      hash = stableHash(msgs.join("\u0000").replace(/-# (Actualizado|Updated) <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
-    }
+    if (!sheet?.channel_id) card = renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, channelId);
+    if (card) await env.DB.prepare("UPDATE sheet SET card_json = ? WHERE artist_id = ?").bind(JSON.stringify(card), artist_id).run();
 
     // Ficha: editar los mensajes existentes en vez de publicar otros nuevos.
     if (hash !== sheet?.content_hash) {
@@ -432,7 +433,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
         const withCard = alerts.some((a) => a.kind === "new_event" || a.kind === "extra_date");
         const res = await discordFetch(env, "POST", `/channels/${dest.id}/messages`, {
           content: noticeText(artist.name, alerts, shows, channelId, now),
-          ...(withCard ? { embeds: [JSON.parse(msgs[0]!.slice(CARD.length))] } : {}),
+          ...(withCard && card ? { embeds: [card] } : {}),
           allowed_mentions: { parse: [] },
           flags: (withCard ? 0 : 4) | (urgent ? 0 : 4096),
         });

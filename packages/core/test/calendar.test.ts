@@ -30,13 +30,26 @@ describe("recordatorios", () => {
 
 describe("resúmenes y calendario", () => {
   const now = new Date("2026-11-09T20:00:00Z");
-  it("resumen de la noche con novedades y ventas de 48 h", () => {
-    const d = renderDigest([slot], [{ artist: "Jamiroquai", text: "gira europea 2027", channelId: "J" }], now).join("\n");
-    expect(d).toContain("🌙 Daily summary");
-    expect(d).toContain("• **Jamiroquai** · gira europea 2027 → <#J>");
-    expect(d).toContain("`10:00` **U2** · Artist Presale · 🇪🇸 Barcelona, 🇪🇸 Sevilla → <#CH>");
+  it("daily: solo mañana, una línea por artista con sus horas y su canal", () => {
+    const later = { ...slot, label: "General Sale", startsAt: "2026-11-10T10:30:00Z" };
+    const other = { ...slot, artistId: "a2", artist: "Meshuggah", channelId: "M", startsAt: "2026-11-10T08:00:00Z" };
+    const dayAfter = { ...slot, artistId: "a3", artist: "Muse", channelId: "X", startsAt: "2026-11-11T09:00:00Z" };
+    const d = renderDigest([slot, later, other, dayAfter], now).join("\n");
+    expect(d).toContain("# 🌙 Daily Release · Tuesday 10 November");
+    expect(d).toContain("`09:00` <#M>\n`10:00/11:30` <#CH>");
+    expect(d).not.toContain("<#X>"); // pasado mañana no sale
+    expect(d).not.toContain("Artist Presale");
   });
-  it("esta semana", () => expect(renderWeek([slot], now).join("\n")).toContain("Tuesday 10 November"));
+  it("daily sin ventas mañana → día de descanso", () => {
+    expect(renderDigest([{ ...slot, startsAt: "2026-11-12T09:00:00Z" }], now).join("\n")).toContain("Rest day");
+  });
+  it("weekly: los 7 días siguientes por día, en formato compacto", () => {
+    const w = renderWeek([slot, { ...slot, artistId: "a3", channelId: "X", startsAt: "2026-11-16T09:00:00Z" }, { ...slot, artistId: "a4", channelId: "Y", startsAt: "2026-11-17T09:00:00Z" }], now).join("\n");
+    expect(w).toContain("# 🗓️ Weekly · Tuesday 10 November – Monday 16 November");
+    expect(w).toContain("## Tuesday 10 November\n`10:00` <#CH>");
+    expect(w).toContain("<#X>");
+    expect(w).not.toContain("<#Y>");
+  });
   it(".ics válido con aviso 10 min antes", () => {
     const ics = toIcs([slot], now);
     expect(ics).toContain("BEGIN:VCALENDAR");
@@ -48,13 +61,13 @@ describe("resúmenes y calendario", () => {
 
 describe("esta semana: un día largo se ve igual que uno corto", () => {
   it("sin líneas en blanco entre las ventas de un mismo día", () => {
-    const many = Array.from({ length: 40 }, (_, i) => ({
+    const many = Array.from({ length: 200 }, (_, i) => ({
       artistId: `a${i}`, artist: `Artista número ${i} con nombre largo`, channelId: "C", label: "Live Nation Presale",
       startsAt: "2026-11-11T09:00:00Z", dates: [{ city: "Ciudad", country: "US", localDate: "2027-07-01", url: "u" }],
     }));
     const msgs = renderWeek(many, new Date("2026-11-09T12:00:00Z"));
     expect(msgs.length).toBeGreaterThan(1);
-    for (const m of msgs) expect(m).not.toMatch(/\*\*Artista número \d+[^\n]*\n\n`/);
+    for (const m of msgs) expect(m).not.toMatch(/<#C>\n\n`/);
     expect(msgs.every((m) => m.length <= 1900)).toBe(true);
   });
 });

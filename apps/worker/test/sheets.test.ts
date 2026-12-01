@@ -93,12 +93,12 @@ describe("fichas por artista en Discord", () => {
     expect(ch[0]!.body).toMatchObject({ name: "🟡「20-11」artista-uno", type: 0, parent_id: "CAT_G" });
     const sheetPosts = discordCalls("POST", /\/channels\/NEW1\/messages/);
     expect(sheetPosts.length).toBeGreaterThan(0);
-    // Primer mensaje: la tarjeta de Koyrax (embed #0D85C9, enlazada a su canal); luego la ficha en texto.
-    expect(sheetPosts[0]!.body.embeds[0]).toMatchObject({ color: 0x0d85c9, footer: { text: "Koyrax Community" } });
-    expect(sheetPosts[0]!.body.embeds[0].title).toContain("Artista Uno");
-    expect(sheetPosts[0]!.body.embeds[0].description).toContain("<#NEW1>");
-    expect(sheetPosts[0]!.body.flags).toBe(0);
-    expect(sheetPosts[1]!.body.content).toContain("Artista Uno");
+    // La tarjeta no va en el canal: la ficha empieza por el texto; la tarjeta se guarda para el Daily Release.
+    expect(sheetPosts[0]!.body.content).toContain("Artista Uno");
+    expect(sheetPosts.some((p) => p.body.embeds?.length)).toBe(false);
+    const card = JSON.parse(((await env.DB.prepare("SELECT card_json FROM sheet WHERE artist_id = 'a1'").first()) as { card_json: string }).card_json);
+    expect(card).toMatchObject({ color: 0x0d85c9, footer: { text: "Koyrax Community" } });
+    expect(card.description).toContain("<#NEW1>");
     // La categoría de GIRA se renombra en su sitio a la de Koyrax.
     expect(discordCalls("PATCH", /\/channels\/CAT_G$/)[0]!.body).toEqual({ name: "🎟️ TICKETS EU" });
     const notices = discordCalls("POST", /\/channels\/C_NUEVAS\/messages/);

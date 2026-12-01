@@ -75,16 +75,28 @@ describe("reloj de Koyrax", () => {
     expect(rec[0]!.body.content).toContain("• **U2** · Artist Presale · Live Nation Presale ·");
   });
 
-  it("resumen diario a las 22:00, una sola vez; esta semana se publica y luego se edita", async () => {
-    await runCalendar(env, new Date("2026-11-09T20:02:00Z")); // 21:02: ya no hay resumen a esa hora
+  it("daily a las 22:01 (una vez) con las ventas de mañana y la tarjeta de cada artista", async () => {
+    await env.DB.prepare("UPDATE sheet SET card_json = ?").bind(JSON.stringify({ title: "U2 card", color: 0x0d85c9 })).run();
+    await runCalendar(env, new Date("2026-11-09T20:02:00Z")); // 21:02 Madrid: aún no
     expect(at("C_DAY")).toHaveLength(0);
-    expect(at("C_WEEK")).toHaveLength(1);
-    posts = [];
-    await runCalendar(env, new Date("2026-11-09T21:02:00Z"));
-    expect(at("C_DAY").map((p) => p.body.content).join("\n")).toContain("Daily summary");
+    await runCalendar(env, new Date("2026-11-09T21:02:00Z")); // 22:02 Madrid
+    const day = at("C_DAY");
+    expect(day[0]!.body.content).toContain("# 🌙 Daily Release · Tuesday 10 November");
+    expect(day[0]!.body.content).toContain("`10:00` <#CH_U2>");
+    expect(day[1]!.body.embeds).toEqual([{ title: "U2 card", color: 0x0d85c9 }]);
     posts = [];
     await runCalendar(env, new Date("2026-11-09T21:07:00Z"));
     expect(at("C_DAY")).toHaveLength(0);
+    expect(at("C_WEEK")).toHaveLength(0); // el weekly solo sale los domingos
+  });
+
+  it("weekly: domingo a las 19:00, una vez, con los 7 días siguientes", async () => {
+    await runCalendar(env, new Date("2026-11-08T18:02:00Z")); // domingo 19:02 Madrid
+    expect(at("C_WEEK")).toHaveLength(1);
+    expect(at("C_WEEK")[0]!.body.content).toContain("# 🗓️ Weekly · Monday 9 November");
+    expect(at("C_WEEK")[0]!.body.content).toContain("`10:00` <#CH_U2>");
+    posts = [];
+    await runCalendar(env, new Date("2026-11-08T18:07:00Z"));
     expect(at("C_WEEK")).toHaveLength(0);
   });
 

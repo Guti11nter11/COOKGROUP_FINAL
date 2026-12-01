@@ -7,6 +7,7 @@ import {
   renderDigest,
   renderReminder,
   renderWeek,
+  tomorrowIn,
   sheetShows,
   actionableSales,
   stableHash,
@@ -141,49 +142,44 @@ export async function runCalendar(env: Env, now: Date): Promise<{ reminders: num
     }).catch(() => 0);
   }
 
-  // 2) Resumen diario: una sola vez, a las 22:00 (Madrid).
+  // 2) Daily Release: una vez al día a las 22:01 (Madrid), solo con las ventas de mañana y, debajo, la
+  //    tarjeta de Koyrax de cada artista que vende mañana (decisión del propietario, 01-12).
   const hhmm = formatHHmm(now.toISOString(), MADRID);
-  const slotName = hhmm >= "22:00" && hhmm < "22:15" ? "22:00" : null;
-  if (slotName) {
-    const day = localDateIn(now, MADRID);
-    const key = `digest|${day}|${slotName}`;
-    // Uno al día: si hoy ya salió (p. ej. el de las 21:00 del horario anterior), no se repite.
-    const already = await env.DB.prepare("SELECT 1 AS x FROM setting WHERE key LIKE ? LIMIT 1").bind(`digest|${day}|%`).first();
-    if (!already) {
-      const ch = await guild.byName("daily-release");
-      if (ch) {
-        const msgs = renderDigest(slots, await newsSince(env, new Date(now.getTime() - 24 * 3600_000)), now);
-        let ok = true;
-        for (const m of msgs) ok = ok && !!(await post(env, ch.id, m, false));
-        if (ok) {
-          await putSetting(env, key, now.toISOString());
-          result.digest = true;
-        }
+  const day = localDateIn(now, MADRID);
+  if (hhmm >= "22:01" && hhmm < "22:16" && !(await env.DB.prepare("SELECT 1 AS x FROM setting WHERE key LIKE ? LIMIT 1").bind(`digest|${day}|%`).first())) {
+    const ch = await guild.byName("daily-release");
+    if (ch) {
+      let ok = true;
+      for (const m of renderDigest(slots, now)) ok = ok && !!(await post(env, ch.id, m, false));
+      const tomorrow = tomorrowIn(now);
+      const ids = [...new Set(slots.filter((x) => localDateIn(new Date(x.startsAt), MADRID) === tomorrow && Date.parse(x.startsAt) > now.getTime()).map((x) => x.artistId))];
+      const cards: object[] = [];
+      for (const id of ids) {
+        const row = await env.DB.prepare("SELECT card_json FROM sheet WHERE artist_id = ? AND status = 'active'").bind(id).first<{ card_json: string | null }>();
+        if (row?.card_json) cards.push(JSON.parse(row.card_json));
+      }
+      // Discord admite 10 tarjetas por mensaje.
+      for (let i = 0; ok && i < cards.length; i += 10) {
+        ok = (await discordFetch(env, "POST", `/channels/${ch.id}/messages`, { embeds: cards.slice(i, i + 10), allowed_mentions: { parse: [] }, flags: 4096 })).ok;
+      }
+      if (ok) {
+        await putSetting(env, `digest|${day}|22:01`, now.toISOString());
+        result.digest = true;
       }
     }
   }
 
-  // 3) #esta-semana: un mensaje fijo que se edita cuando cambia.
-  const week = renderWeek(slots, now);
-  const hash = stableHash(week.join("\u0000").replace(/<t:\d+:R>/, ""));
-  if (hash !== (await setting(env, "week_hash"))) {
+  // 3) Weekly: domingos a las 19:00 (Madrid), un mensaje nuevo con los 7 días siguientes.
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: MADRID, weekday: "short" }).format(now);
+  if (weekday === "Sun" && hhmm >= "19:00" && hhmm < "19:15" && !(await setting(env, `weekly|${day}`))) {
     const ch = await guild.byName("esta-semana");
     if (ch) {
-      const ids: string[] = JSON.parse((await setting(env, "week_msgs")) ?? "[]");
-      const next: string[] = [];
-      for (let i = 0; i < week.length; i++) {
-        const body = { content: week[i], allowed_mentions: { parse: [] }, flags: 4 };
-        if (ids[i] && (await discordFetch(env, "PATCH", `/channels/${ch.id}/messages/${ids[i]}`, body)).ok) {
-          next.push(ids[i]!);
-          continue;
-        }
-        const id = await post(env, ch.id, week[i]!, true);
-        if (id) next.push(id);
+      let ok = true;
+      for (const m of renderWeek(slots, now)) ok = ok && !!(await post(env, ch.id, m, false));
+      if (ok) {
+        await putSetting(env, `weekly|${day}`, now.toISOString());
+        result.week = true;
       }
-      for (const old of ids.slice(week.length)) await discordFetch(env, "DELETE", `/channels/${ch.id}/messages/${old}`);
-      await putSetting(env, "week_msgs", JSON.stringify(next));
-      await putSetting(env, "week_hash", hash);
-      result.week = true;
     }
   }
   return result;
