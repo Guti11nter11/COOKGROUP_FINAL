@@ -3,7 +3,7 @@ import { currentSession } from "./auth";
 import { icsToken, loadSlots } from "./calendar";
 import type { Env } from "./env";
 import { saveSubscription, vapidKeys } from "./push";
-import { renderSheetFor } from "./sheets";
+import { readableMessage, renderSheetFor } from "./sheets";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
@@ -22,7 +22,7 @@ export async function handleApi(env: Env, req: Request, url: URL): Promise<Respo
     const sheets = [];
     let rendered = 0;
     for (const a of active) {
-      if (a.rendered_json) sheets.push({ artistId: a.artist_id, channelId: a.channel_id, name: a.name, messages: JSON.parse(a.rendered_json) as string[] });
+      if (a.rendered_json) sheets.push({ artistId: a.artist_id, channelId: a.channel_id, name: a.name, messages: (JSON.parse(a.rendered_json) as string[]).map(readableMessage) });
       else if (rendered++ < 3) {
         const s = await renderSheetFor(env, a.artist_id, now);
         if (s) sheets.push({ artistId: a.artist_id, channelId: a.channel_id, ...s });

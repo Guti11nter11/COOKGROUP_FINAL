@@ -1,5 +1,5 @@
 import { ingestShows, processPage, promoteBigTours, runCycle } from "./cycle";
-import { publishSheets, refreshActiveSheets } from "./sheets";
+import { publishSheets, readableMessage, refreshActiveSheets } from "./sheets";
 import type { EnrichInput } from "@gira/core";
 import { announceSignups, applyEnrichment, discover, enrichTodo, followIds, storePriceImage } from "./enrich";
 import { ingestNews, type NewsInput } from "./news";
@@ -87,7 +87,7 @@ export default {
           "SELECT a.name, h.rendered_json FROM sheet h JOIN artist a ON a.id = h.artist_id WHERE h.status = 'active' AND h.rendered_json IS NOT NULL ORDER BY h.updated_at DESC LIMIT 60",
         ).all<{ name: string; rendered_json: string }>();
         // Los registros de GitHub Actions son públicos: el acceso personal (códigos y enlaces del correo) se oculta.
-        return Response.json(results.map((r) => ({ name: r.name, messages: (JSON.parse(r.rendered_json) as string[]).map(redactAccess) })));
+        return Response.json(results.map((r) => ({ name: r.name, messages: (JSON.parse(r.rendered_json) as string[]).map(readableMessage).map(redactAccess) })));
       }
       // Fuerza una pasada de publicación y devuelve el resultado (con errores de Discord, si los hay).
       if (url.pathname === "/enrich/publish" && req.method === "POST") {

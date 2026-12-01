@@ -2,7 +2,11 @@ import { attachExtraSales } from "./livenation";
 import { loadAccess } from "./inbox";
 import {
   actionableSales,
-  channelSlug,
+  CHANNEL_NAME,
+  koyraxChannelName,
+  renamedCategory,
+  renderTicketCard,
+  ticketDrop,
   decideDelivery,
   flag,
   formatHHmm,
@@ -27,10 +31,22 @@ import { discordFetch, discordUpload } from "./discord-client";
 import { pushAll } from "./push";
 import type { Env } from "./env";
 
-const GIRAS = "🎤 GIRAS";
-const DEPORTES = "🏟️ DEPORTES";
-const ARCHIVO = "📦 ARCHIVO";
-const GIRA_CATEGORIES = new Set(LAYOUT.map((c) => c.name));
+// Categorías de Koyrax: un canal por artista en TICKETS EU / US - ASIA / SPORTS; al acabar, ARCHIVED.
+const GIRAS = "🎟️ TICKETS EU";
+const GIRAS_US = "🎫 TICKETS US - ASIA";
+const DEPORTES = "⚽ TICKETS SPORTS";
+const ARCHIVO = "📁 ARCHIVED TICKETS";
+const GIRA_CATEGORIES = new Set([...LAYOUT.map((c) => c.name), GIRAS_US]);
+/** Primer mensaje de la ficha: la tarjeta de Koyrax (embed), guardada como JSON tras este prefijo. */
+export const CARD = "\u0001card:";
+/** Mensaje de la ficha en texto (la tarjeta, como título y descripción) para la PWA y la revisión. */
+export function readableMessage(m: string): string {
+  if (!m.startsWith(CARD)) return m;
+  const e = JSON.parse(m.slice(CARD.length)) as { title: string; description: string };
+  return `# ${e.title}\n${e.description}`;
+}
+/** Países europeos (más UK/IE/TR): las demás giras van a 🎫 TICKETS US - ASIA. */
+const EU = new Set("ES PT FR DE IT NL BE LU AT CH GB IE DK SE NO FI IS PL CZ SK HU RO BG GR HR SI RS TR EE LV LT MT CY".split(" "));
 const PER_CATEGORY = 50;
 /** Discord admite 500 canales por servidor; se deja margen para los temáticos. */
 const GUILD_CHANNEL_CAP = 480;
@@ -52,17 +68,39 @@ export class Guild {
     return this.list;
   }
 
-  /** Canal temático por nombre; los de las categorías de GIRA ganan a homónimos de fuera. */
-  async byName(name: string): Promise<Channel | undefined> {
+  /**
+   * Canal temático por su clave (`preventas`): primero con su nombre de Koyrax (`presales`), si no con el
+   * de antes; los de las categorías del bot ganan a homónimos de fuera.
+   */
+  async byName(key: string): Promise<Channel | undefined> {
     const all = await this.channels();
-    const giraCats = new Set(all.filter((c) => c.type === 4 && GIRA_CATEGORIES.has(c.name)).map((c) => c.id));
-    const matches = all.filter((c) => c.name === name && (c.type === 0 || c.type === 5));
-    return matches.find((c) => giraCats.has(c.parent_id ?? "")) ?? matches[0];
+    const giraCats = new Set(all.filter((c) => c.type === 4 && (GIRA_CATEGORIES.has(c.name) || renamedCategory(c.name))).map((c) => c.id));
+    for (const name of [CHANNEL_NAME[key] ?? key, key]) {
+      const matches = all.filter((c) => c.name === name && (c.type === 0 || c.type === 5));
+      const hit = matches.find((c) => giraCats.has(c.parent_id ?? "")) ?? matches[0];
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+
+  /** Renombra un canal (Discord deja 2 cambios de nombre cada 10 min por canal: solo si cambia). */
+  async rename(channelId: string, name: string): Promise<void> {
+    const c = (await this.channels()).find((x) => x.id === channelId);
+    if (!c || c.name === name) return;
+    const res = await discordFetch(this.env, "PATCH", `/channels/${channelId}`, { name });
+    if (!res.ok) throw new Error(`Discord renombrar canal HTTP ${res.status}`);
+    c.name = name;
   }
 
   /** Categoría base ("🎤 GIRAS") o la siguiente con hueco ("🎤 GIRAS 2"…), creándola si hace falta. */
   async categoryWithRoom(base: string): Promise<string> {
     const all = await this.channels();
+    // Categorías de GIRA («🎤 GIRAS 2») que aún no tienen el nombre de Koyrax: se renombran en su sitio.
+    for (const c of all) {
+      const to = c.type === 4 ? renamedCategory(c.name) : null;
+      if (to && (to === base || to.startsWith(`${base} `)) && !all.some((x) => x.type === 4 && x.name === to))
+        await this.rename(c.id, to).catch((e) => console.log(`renombrar categoría: ${String(e)}`));
+    }
     const cats = all.filter((c) => c.type === 4 && (c.name === base || c.name.startsWith(`${base} `)));
     for (const c of cats) if (all.filter((x) => x.parent_id === c.id).length < PER_CATEGORY) return c.id;
     const name = cats.length ? `${base} ${cats.length + 1}` : base;
@@ -230,10 +268,15 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
       continue;
     }
     // Ficha activa sin cambios ni avisos pendientes: no hace falta Discord (no gasta cupo de la pasada).
-    const msgs = active ? renderArtistSheet({ name: artist.name, tier: artist.tier }, shows, now, await loadExtras(env, artist_id, shows, now)) : [];
+    const extras = active ? await loadExtras(env, artist_id, shows, now) : {};
+    const msgs = active
+      ? [CARD + JSON.stringify(renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, sheet?.channel_id)), ...renderArtistSheet({ name: artist.name, tier: artist.tier }, shows, now, extras)]
+      : [];
+    const drop = ticketDrop(artist.name, shows, now, extras, artist.tier);
+    const channelName = koyraxChannelName(artist.name, drop.risk, drop.dropAt);
     // Imagen de precios (si el trabajo de enriquecer la generó): sustituye al texto del mensaje de precios.
     const img = active ? await env.DB.prepare("SELECT hash, mime FROM price_image WHERE artist_id = ?").bind(artist_id).first<{ hash: string; mime: string }>() : null;
-    const hash = stableHash(msgs.join("\u0000").replace(/-# Actualizado <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
+    let hash = stableHash(msgs.join("\u0000").replace(/-# Actualizado <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
     const pending = await env.DB.prepare("SELECT 1 AS x FROM delivery WHERE artist_id = ? AND status = 'pending' LIMIT 1").bind(artist_id).first();
     if (active && sheet?.status === "active" && hash === sheet.content_hash && !pending) {
       if (!sheet.tracked_sale || !sheet.rendered_json) {
@@ -261,7 +304,8 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     }
 
     const sport = topicOf(shows[0]!) !== "music" && topicOf(shows[0]!) !== "other";
-    const base = sport ? DEPORTES : GIRAS;
+    const eu = shows.filter((s) => EU.has(s.venue.country)).length * 2 >= shows.length;
+    const base = sport ? DEPORTES : eu ? GIRAS : GIRAS_US;
 
     let channelId = sheet?.channel_id;
     if (!channelId) {
@@ -278,11 +322,18 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
         await guild.remove(oldest.channel_id);
         await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ?").bind(oldest.artist_id).run();
       }
-      channelId = await guild.createText(channelSlug(artist.name), await guild.categoryWithRoom(base), `Ficha de ${artist.name} · Koyrax (solo información)`);
+      channelId = await guild.createText(channelName, await guild.categoryWithRoom(base), `${artist.name} · Koyrax tickets (info only)`);
       await env.DB.prepare("INSERT INTO sheet (artist_id, channel_id, updated_at) VALUES (?, ?, ?)").bind(artist_id, channelId, iso).run();
     } else if (sheet?.status === "archived") {
       await guild.move(channelId, await guild.categoryWithRoom(base));
       await env.DB.prepare("UPDATE sheet SET status = 'active' WHERE artist_id = ?").bind(artist_id).run();
+    }
+    // Nombre de Koyrax («🟢「13-11」Name»): cambia con el drop o el riesgo.
+    await guild.rename(channelId, channelName).catch((e) => console.log(`renombrar ${artist.name}: ${String(e)}`));
+    // La tarjeta enlaza a su propio canal (en un canal nuevo aún no se conocía el id).
+    if (!sheet?.channel_id) {
+      msgs[0] = CARD + JSON.stringify(renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, channelId));
+      hash = stableHash(msgs.join("\u0000").replace(/-# Actualizado <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
     }
 
     // Ficha: editar los mensajes existentes en vez de publicar otros nuevos.
@@ -298,7 +349,11 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
         for (let i = 0; i < msgs.length; i++) {
           // Sin vistas previas de enlaces (la ficha tiene muchos y ensuciarían el canal).
           const isPrices = img && msgs[i]!.startsWith(PRICES_HEADER);
-          const body = { content: isPrices ? PRICES_HEADER : msgs[i], allowed_mentions: { parse: [] }, flags: 4 };
+          // La tarjeta es un embed (sin flags 4, que lo ocultaría); el texto, sin embeds ni vistas previas.
+          const isCard = msgs[i]!.startsWith(CARD);
+          const body = isCard
+            ? { content: "", embeds: [JSON.parse(msgs[i]!.slice(CARD.length))], allowed_mentions: { parse: [] }, flags: 0 }
+            : { content: isPrices ? PRICES_HEADER : msgs[i], embeds: [], allowed_mentions: { parse: [] }, flags: 4 };
           const once = async (method: "POST" | "PATCH", path: string) =>
             isPrices ? discordUpload(env, method, path, body, await loadImage(env, artist_id, img!.mime)) : discordFetch(env, method, path, body);
           // Discord limita las ediciones (~5 cada 5 s por canal): se espera lo que pide y se reintenta.
@@ -373,10 +428,13 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
         await mark("failed", `sin canal #${target}`);
       } else {
         const urgent = alerts.some((a) => decideDelivery(a, now) === "now");
+        // Gira o fechas nuevas: el aviso va con la tarjeta de Koyrax (como sus Releases).
+        const withCard = alerts.some((a) => a.kind === "new_event" || a.kind === "extra_date");
         const res = await discordFetch(env, "POST", `/channels/${dest.id}/messages`, {
           content: noticeText(artist.name, alerts, shows, channelId, now),
+          ...(withCard ? { embeds: [JSON.parse(msgs[0]!.slice(CARD.length))] } : {}),
           allowed_mentions: { parse: [] },
-          flags: urgent ? 4 : 4096 | 4,
+          flags: (withCard ? 0 : 4) | (urgent ? 0 : 4096),
         });
         // Un fallo (p. ej. 429) no gasta intentos: el catch lo devuelve a pendiente y reencola al artista.
         if (!res.ok) throw new Error(`Discord aviso HTTP ${res.status}`);

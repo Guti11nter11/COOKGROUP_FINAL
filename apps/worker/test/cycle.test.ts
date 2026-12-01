@@ -147,7 +147,7 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     expect(await count("SELECT COUNT(*) n FROM alert")).toBe(0);
     expect(notices()).toHaveLength(0);
     // Sin avisos, pero cada artista con ventas por llegar ya tiene su canal y su ficha.
-    expect(createdChannels.sort()).toEqual(["artista-dos", "artista-uno"]);
+    expect(createdChannels.map((n) => n.replace(/^.*」/, "")).sort()).toEqual(["artista-dos", "artista-uno"]);
     expect(posts.filter((p) => /\/channels\/NEW\d+\/messages$/.test(p.path)).length).toBeGreaterThanOrEqual(2);
     expect(tmPaths[0]).toContain("classificationName=music");
   });
@@ -193,7 +193,7 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     await cycleAndDrain(new Date("2026-11-08T13:20:00Z"));
     expect(await count("SELECT COUNT(*) n FROM alert")).toBe(1);
     expect(notices()).toHaveLength(1);
-    expect(createdChannels.filter((n) => n === "artista-dos")).toHaveLength(1);
+    expect(createdChannels.filter((n) => n.endsWith("artista-dos"))).toHaveLength(1);
   });
 
   it("3b. otro listado de la misma fecha (mismo recinto y día) no es fecha nueva", async () => {
@@ -322,7 +322,7 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     const [a, b] = await Promise.all([publishSheets(env, LATER), publishSheets(env, LATER)]);
     expect(a.notices + b.notices).toBe(1);
     expect(notices()).toHaveLength(1);
-    expect(createdChannels.sort()).toEqual(["artista-dos", "artista-uno"]);
+    expect(createdChannels.map((n) => n.replace(/^.*」/, "")).sort()).toEqual(["artista-dos", "artista-uno"]);
   });
 
   it("12. las fechas ya pasadas no cuentan como conocidas: gira nueva → #nuevas-giras", async () => {

@@ -1,7 +1,7 @@
 import { presaleGuide, type SaleKind } from "./presale";
 import { isPackageName, stripQueueToken, type SaleWindow, type Show } from "./ticketmaster";
 import { accessFor, type PresaleAccess } from "./inbox";
-import { KOYRAX } from "./brand";
+import { KOYRAX, koyraxCard, multiplier, riskFromMultiplier, type KoyraxEmbed } from "./brand";
 
 /** Nombre de canal de Discord para una entidad: "Guns N' Roses" → "guns-n-roses". */
 export function channelSlug(name: string): string {
@@ -579,4 +579,68 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
     return [`## 🎟️ ${w.label}`, ...body].join("\n");
   });
   return sections(head, renderPrices(live, extras.prices ?? {}), signup, datesMsg, [...blocks, `-# Actualizado <t:${Math.floor(now.getTime() / 1000)}:R> · Koyrax · solo información, compras tú`]);
+}
+
+/** Lo que necesita el canal y la tarjeta de Koyrax de un artista: riesgo y momento del drop. */
+export interface TicketDrop {
+  risk: number;
+  /** Venta general por llegar (o, si no hay, la primera venta por llegar). */
+  dropAt: string | null;
+  isGeneral: boolean;
+}
+
+/** Drop de un artista: la venta general por llegar más próxima o, sin ella, la primera venta. */
+export function ticketDrop(artistName: string, shows: Show[], now: Date, extras: SheetExtras = {}, tier?: number): TicketDrop {
+  const live = sheetShows(artistName, shows, tier).filter((s) => actionableSales(s, now).length > 0);
+  const sales = live.flatMap((s) => actionableSales(s, now)).filter((w) => w.startsAt && Date.parse(w.startsAt) > now.getTime());
+  const first = (ws: SaleWindow[]) => ws.map((w) => w.startsAt!).sort()[0] ?? null;
+  const general = first(sales.filter((w) => w.kind === "general"));
+  const r = extras.resale;
+  return { risk: riskFromMultiplier(r?.low, r?.high), dropAt: general ?? first(sales), isGeneral: !!general };
+}
+
+const EN_NUM = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const enMoney = (n: number, cur: string) => {
+  const sym = { EUR: "€", GBP: "£", USD: "$" }[cur];
+  const v = Number.isInteger(n) ? EN_NUM(n) : n.toFixed(2);
+  return sym ? `${sym}${v}` : `${v} ${cur}`;
+};
+
+/**
+ * Tarjeta de Koyrax (embed) de un artista: General Sale con hora de Discord, Ticket Limit, Risk, precios,
+ * Resell, Capacity y RESELL LINKS. Es el primer mensaje de su canal y lo que sale en Releases.
+ */
+export function renderTicketCard(artist: { name: string; tier?: number }, shows: Show[], now: Date, extras: SheetExtras = {}, channelId?: string | null): KoyraxEmbed {
+  const live = sheetShows(artist.name, shows, artist.tier).filter((s) => actionableSales(s, now).length > 0);
+  const drop = ticketDrop(artist.name, shows, now, extras, artist.tier);
+  const lim = limitText(live, extras.limits ?? {});
+  const limit = lim ? lim.replace(/\*\*/g, "").replace(/ por persona$/, " per person") : null;
+  const priced = live.map((s) => extras.prices?.[s.sourceId]).filter((p): p is PriceInfo => !!p);
+  const cur = mostCommon(priced.map((p) => p.currency));
+  const same = priced.filter((p) => p.currency === cur);
+  const lo = same.length ? Math.min(...same.map((p) => p.min)) : null;
+  const hi = same.length ? Math.max(...same.map((p) => p.max)) : null;
+  const caps = live.map((s) => extras.venues?.[s.venue.tmId]?.capacity).filter((c): c is number => !!c);
+  const capLo = caps.length ? Math.min(...caps) : null;
+  const capHi = caps.length ? Math.max(...caps) : null;
+  const r = extras.resale;
+  const q = encodeURIComponent(artist.name);
+  const b = KOYRAX.bullet;
+  const countries = [...new Set(live.map((s) => flag(s.venue.country)))].join(" ");
+  const lines = [
+    drop.dropAt
+      ? `${KOYRAX.sale} **${drop.isGeneral ? "General Sale" : "First Presale"}: <t:${Math.floor(Date.parse(drop.dropAt) / 1000)}:f>**`
+      : `${KOYRAX.sale} **General Sale: TBA**`,
+    "",
+    `${b} **Dates:** ${live.length} ${countries}`,
+    `${b} **Ticket Limit:** ${limit ?? "TBA"}`,
+    `${b} **Risk:** ${drop.risk} / 5`,
+    ...(lo != null && cur ? [`${b} **Prices:** ${lo === hi ? enMoney(lo, cur) : `${enMoney(lo, cur)} - ${enMoney(hi!, cur)}`}`] : []),
+    ...(r ? [`${b} **Resell Prices:** ${multiplier(r.low, r.high)}`] : []),
+    ...(capLo ? [`${b} **Capacity:** ${capLo === capHi ? EN_NUM(capLo) : `${EN_NUM(capLo)} - ${EN_NUM(capHi!)}`}`] : []),
+    "",
+    `${KOYRAX.links} **RESELL LINKS**`,
+    `[Viagogo](https://www.viagogo.com/secure/search?q=${q}) · [StubHub](https://www.stubhub.com/secure/search?q=${q}) · [Vivid Seats](https://www.vividseats.com/search?searchTerm=${q})`,
+  ];
+  return koyraxCard(artist.name, lines, { channelId });
 }

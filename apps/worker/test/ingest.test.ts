@@ -32,8 +32,8 @@ beforeAll(() => {
       200,
       JSON.stringify([
         { id: "CAT_A", name: "🚨 ALERTAS", type: 4, parent_id: null },
-        { id: "CAT_D", name: "🏟️ DEPORTES", type: 4, parent_id: null },
-        { id: "CAT_G", name: "🎤 GIRAS", type: 4, parent_id: null },
+        { id: "CAT_D", name: "⚽ TICKETS SPORTS", type: 4, parent_id: null },
+        { id: "CAT_G", name: "🎟️ TICKETS EU", type: 4, parent_id: null },
         { id: "C_NUEVAS", name: "nuevas-giras", type: 0, parent_id: "CAT_A" },
         { id: "C_NFL", name: "nfl", type: 0, parent_id: "CAT_D" },
       ]),

@@ -13,56 +13,66 @@ const CATEGORY = 4;
 type ChannelSpec = { name: string; kind: "text" | "announcement" | "forum"; topic: string };
 
 /**
- * Estructura cerrada del servidor GIRA. Nunca hay canales por artista ni por concierto: la
- * información se recopila en estos canales temáticos; cada gira vive como publicación del foro
- * `fichas` mientras tenga fechas futuras y después se resume en `#archivo`.
+ * Estructura del servidor en el formato de Koyrax (en inglés). En el código cada canal se llama por su
+ * clave interna (`preventas`, `estado`…); en Discord lleva su nombre de Koyrax (`CHANNEL_NAME`). Las
+ * fichas son un canal por artista `🟢「DD-MM」Name` en 🎟️ TICKETS EU / 🎫 TICKETS US - ASIA / ⚽ TICKETS
+ * SPORTS y pasan a 📁 ARCHIVED TICKETS cuando ya no queda ninguna venta por llegar.
  */
-export const LAYOUT: { name: string; channels: ChannelSpec[] }[] = [
-  { name: "📌 INICIO", channels: [
-    { name: "bienvenida", kind: "text", topic: "Qué es Koyrax y cómo usarla" },
-    { name: "estado", kind: "text", topic: "Salud del radar (automático)" },
+export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[] }[] = [
+  { name: "📌 START", channels: [
+    { key: "bienvenida", name: "welcome", kind: "text", topic: "What Koyrax is and how to use it" },
+    { key: "estado", name: "status", kind: "text", topic: "Radar health (automatic)" },
   ] },
-  { name: "📅 CALENDARIO", channels: [
-    { name: "daily-release", kind: "announcement", topic: "Resumen diario 21:00 (Madrid)" },
-    { name: "esta-semana", kind: "text", topic: "Ventanas de venta de los próximos 7 días" },
-    { name: "recordatorios", kind: "text", topic: "Recordatorios T-24 h, T-1 h, T-10 min" },
+  { name: "📅 CALENDAR", channels: [
+    { key: "daily-release", name: "daily-release", kind: "announcement", topic: "Daily summary at 21:00 (Madrid)" },
+    { key: "esta-semana", name: "this-week", kind: "text", topic: "Sales in the next 7 days" },
+    { key: "recordatorios", name: "reminders", kind: "text", topic: "Reminders T-24 h, T-1 h, T-10 min" },
   ] },
-  { name: "🚨 ALERTAS", channels: [
-    { name: "nuevas-giras", kind: "text", topic: "Giras y fechas nuevas de artistas seguidos" },
-    { name: "fechas-extra", kind: "text", topic: "Fechas añadidas a giras ya anunciadas" },
-    { name: "preventas", kind: "text", topic: "Preventas y ventas generales, con hora de Madrid y Londres" },
-    { name: "registros-abiertos", kind: "text", topic: "Registros para preventas, con fecha de cierre" },
+  { name: "📣 TICKET ENTRIES", channels: [
+    { key: "nuevas-giras", name: "releases-tickets", kind: "text", topic: "New tours and dates of followed artists, with their Koyrax card" },
+    { key: "fechas-extra", name: "extra-dates", kind: "text", topic: "Dates added to tours already announced" },
+    { key: "preventas", name: "presales", kind: "text", topic: "Presales and general sales, with Discord time" },
+    { key: "registros-abiertos", name: "upcoming-tickets", kind: "text", topic: "Sign-up links before the drop, with closing date" },
   ] },
-  { name: "🎤 GIRAS", channels: [
-    { name: "fichas", kind: "forum", topic: "Una ficha por gira con fechas futuras. Al terminar, pasa a #archivo." },
+  { name: "🎟️ TICKETS EU", channels: [] },
+  { name: "📰 NEWS", channels: [
+    { key: "noticias", name: "news", kind: "text", topic: "Confirmed news" },
+    { key: "rumores", name: "rumors", kind: "text", topic: "Rumours with their certainty" },
   ] },
-  { name: "🌍 POR REGIÓN", channels: [
-    { name: "europa", kind: "text", topic: "Europa continental" },
-    { name: "reino-unido", kind: "text", topic: "Reino Unido e Irlanda" },
+  { name: "⚽ TICKETS SPORTS", channels: [
+    { key: "nfl", name: "nfl", kind: "text", topic: "NFL (international games in Europe)" },
+    { key: "f1", name: "f1", kind: "text", topic: "Formula 1" },
+    { key: "futbol", name: "football", kind: "text", topic: "Football" },
+    { key: "tenis", name: "tennis", kind: "text", topic: "Tennis" },
+    { key: "otros-deportes", name: "other-sports", kind: "text", topic: "UFC, boxing, darts, Euroleague, LoL…" },
   ] },
-  { name: "📰 NOTICIAS", channels: [
-    { name: "noticias", kind: "text", topic: "Noticias confirmadas" },
-    { name: "rumores", kind: "text", topic: "Rumores con su nivel de certeza" },
-  ] },
-  { name: "🎟️ TICKETERAS", channels: [
-    { name: "ticketmaster", kind: "text", topic: "Ticketmaster" },
-    { name: "live-nation", kind: "text", topic: "Live Nation" },
-    { name: "eventim", kind: "text", topic: "Eventim / Entradas.com / TicketOne" },
-    { name: "dice", kind: "text", topic: "Dice" },
-    { name: "axs", kind: "text", topic: "AXS" },
-    { name: "otras", kind: "text", topic: "See Tickets, Blueticket, El Corte Inglés y demás" },
-  ] },
-  { name: "🏟️ DEPORTES", channels: [
-    { name: "nfl", kind: "text", topic: "NFL (partidos internacionales en Europa)" },
-    { name: "f1", kind: "text", topic: "Fórmula 1" },
-    { name: "futbol", kind: "text", topic: "Fútbol" },
-    { name: "tenis", kind: "text", topic: "Tenis" },
-    { name: "otros-deportes", kind: "text", topic: "UFC, boxeo, dardos, Euroleague, LoL…" },
-  ] },
-  { name: "📦 ARCHIVO", channels: [
-    { name: "archivo", kind: "text", topic: "Resumen de cada gira cuando pasa su última fecha" },
+  { name: "📁 ARCHIVED TICKETS", channels: [
+    { key: "archivo", name: "archive", kind: "text", topic: "Summary of each tour once its last sale has passed" },
   ] },
 ];
+
+/** Categorías de antes (GIRA, en español) → las de Koyrax. Se renombran en su sitio (con sus canales). */
+export const CATEGORY_RENAMES: Record<string, string> = {
+  "📌 INICIO": "📌 START",
+  "📅 CALENDARIO": "📅 CALENDAR",
+  "🚨 ALERTAS": "📣 TICKET ENTRIES",
+  "🎤 GIRAS": "🎟️ TICKETS EU",
+  "📰 NOTICIAS": "📰 NEWS",
+  "🏟️ DEPORTES": "⚽ TICKETS SPORTS",
+  "📦 ARCHIVO": "📁 ARCHIVED TICKETS",
+};
+
+/** Clave interna de un canal → su nombre en Discord. */
+export const CHANNEL_NAME: Record<string, string> = Object.fromEntries(LAYOUT.flatMap((c) => c.channels.map((ch) => [ch.key, ch.name])));
+
+/** Nombre de categoría de antes ("🎤 GIRAS 2") → el de Koyrax ("🎟️ TICKETS EU 2"), o null. */
+export function renamedCategory(name: string): string | null {
+  for (const [old, now] of Object.entries(CATEGORY_RENAMES)) {
+    if (name === old) return now;
+    if (name.startsWith(`${old} `) && /^\d+$/.test(name.slice(old.length + 1))) return `${now}${name.slice(old.length)}`;
+  }
+  return null;
+}
 
 export interface ExistingChannel {
   id: string;
@@ -72,18 +82,37 @@ export interface ExistingChannel {
 }
 
 export type LayoutOp =
+  | { op: "rename"; id: string; name: string; topic?: string }
   | { op: "create_category"; name: string }
   | { op: "create_channel"; name: string; type: 0 | 5 | 15; parent: string; topic: string };
 
-/** Operaciones para completar el layout. Idempotente y solo de creación: nunca borra ni renombra. */
+/**
+ * Operaciones para completar el layout: primero renombra lo de GIRA a Koyrax (categorías y canales con su
+ * clave antigua), luego crea lo que falte. Idempotente; nunca borra.
+ */
 export function planGuildLayout(existing: ExistingChannel[], hasCommunity: boolean): LayoutOp[] {
   const ops: LayoutOp[] = [];
+  const now = existing.map((c) => ({ ...c }));
+  for (const c of now) {
+    if (c.type !== CATEGORY) continue;
+    const to = renamedCategory(c.name);
+    if (to && !now.some((x) => x.type === CATEGORY && x.name === to)) {
+      ops.push({ op: "rename", id: c.id, name: to });
+      c.name = to;
+    }
+  }
   for (const cat of LAYOUT) {
-    const catId = existing.find((c) => c.type === CATEGORY && c.name === cat.name)?.id ?? null;
+    const catId = now.find((c) => c.type === CATEGORY && c.name === cat.name)?.id ?? null;
     if (!catId) ops.push({ op: "create_category", name: cat.name });
     for (const ch of cat.channels) {
-      const exists = catId !== null && existing.some((c) => c.name === ch.name && c.parent_id === catId);
-      if (exists) continue;
+      const inCat = now.filter((c) => c.parent_id === catId && c.type !== CATEGORY);
+      if (catId !== null && inCat.some((c) => c.name === ch.name)) continue;
+      const old = catId !== null && ch.key !== ch.name ? inCat.find((c) => c.name === ch.key) : undefined;
+      if (old) {
+        ops.push({ op: "rename", id: old.id, name: ch.name, topic: ch.topic });
+        old.name = ch.name;
+        continue;
+      }
       const type = !hasCommunity ? TEXT : ch.kind === "forum" ? FORUM : ch.kind === "announcement" ? ANNOUNCEMENT : TEXT;
       ops.push({ op: "create_channel", name: ch.name, type, parent: cat.name, topic: ch.topic });
     }

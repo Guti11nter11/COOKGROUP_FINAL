@@ -16,7 +16,12 @@ console.log(`Comunidad: ${hasCommunity ? "sí" : "no"} · canales actuales: ${ex
 const categoryIds = new Map(existing.filter((c) => c.type === 4).map((c) => [c.name, c.id]));
 let position = existing.length;
 for (const op of ops) {
-  if (op.op === "create_category") {
+  if (op.op === "rename") {
+    const before = existing.find((c) => c.id === op.id);
+    await discord(token, "PATCH", `/channels/${op.id}`, { name: op.name, ...(op.topic ? { topic: op.topic } : {}) });
+    if (before?.type === 4) categoryIds.set(op.name, op.id);
+    console.log(`~ ${before?.name ?? op.id} → ${op.name}`);
+  } else if (op.op === "create_category") {
     const c = await discord<{ id: string }>(token, "POST", `/guilds/${guild}/channels`, { name: op.name, type: 4, position: position++ });
     categoryIds.set(op.name, c.id);
     console.log(`+ categoría ${op.name}`);

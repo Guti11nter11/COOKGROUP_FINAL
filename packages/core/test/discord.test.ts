@@ -2,54 +2,53 @@ import { describe, it, expect } from "vitest";
 import fixture from "./fixtures/tm-events.json";
 import { normalizeTmEvent } from "../src/ticketmaster";
 import { detectAlerts } from "../src/changes";
-import { LAYOUT, planGuildLayout, channelFor, renderAlertMessage } from "../src/discord";
+import { LAYOUT, CHANNEL_NAME, planGuildLayout, renamedCategory, channelFor, renderAlertMessage } from "../src/discord";
 
 const CAT = 4;
 
-describe("planGuildLayout", () => {
-  it("servidor vacío → crea todas las categorías y canales del layout", () => {
+describe("planGuildLayout (Koyrax)", () => {
+  it("servidor vacío → crea todas las categorías y canales del layout, en inglés", () => {
     const ops = planGuildLayout([], true);
     const cats = ops.filter((o) => o.op === "create_category").map((o) => o.name);
     expect(cats).toEqual(LAYOUT.map((c) => c.name));
-    expect(cats).toHaveLength(9);
+    expect(cats).toContain("📁 ARCHIVED TICKETS");
     const chans = ops.filter((o) => o.op === "create_channel");
     expect(chans).toHaveLength(LAYOUT.flatMap((c) => c.channels).length);
+    expect(chans.map((c) => c.name)).toEqual(expect.arrayContaining(["releases-tickets", "upcoming-tickets", "status", "archive"]));
   });
 
-  it("no repite lo que ya existe", () => {
+  it("renombra lo de GIRA en su sitio (categorías, también «🎤 GIRAS 2», y canales con su clave)", () => {
     const existing = [
       { id: "1", name: "📌 INICIO", type: CAT, parent_id: null },
       { id: "2", name: "bienvenida", type: 0, parent_id: "1" },
+      { id: "3", name: "🎤 GIRAS 2", type: CAT, parent_id: null },
+      { id: "4", name: "🚨 ALERTAS", type: CAT, parent_id: null },
+      { id: "5", name: "registros-abiertos", type: 0, parent_id: "4" },
     ];
     const ops = planGuildLayout(existing, true);
-    expect(ops.some((o) => o.name === "📌 INICIO")).toBe(false);
-    expect(ops.some((o) => o.op === "create_channel" && o.name === "bienvenida")).toBe(false);
-    expect(ops.some((o) => o.op === "create_channel" && o.name === "estado" && o.parent === "📌 INICIO")).toBe(true);
+    expect(ops).toContainEqual({ op: "rename", id: "1", name: "📌 START" });
+    expect(ops).toContainEqual({ op: "rename", id: "3", name: "🎟️ TICKETS EU 2" });
+    expect(ops).toContainEqual(expect.objectContaining({ op: "rename", id: "2", name: "welcome" }));
+    expect(ops).toContainEqual(expect.objectContaining({ op: "rename", id: "5", name: "upcoming-tickets" }));
+    expect(ops.some((o) => o.op === "create_category" && o.name === "📌 START")).toBe(false);
+    expect(ops.some((o) => o.op === "create_channel" && o.name === "welcome")).toBe(false);
+    expect(ops.some((o) => o.op === "create_channel" && o.name === "status" && o.parent === "📌 START")).toBe(true);
+    expect(renamedCategory("🎤 GIRAS 3")).toBe("🎟️ TICKETS EU 3");
+    expect(renamedCategory("🎤 GIRASOL")).toBeNull();
+    expect(CHANNEL_NAME["preventas"]).toBe("presales");
   });
 
-  it("no toca canales ajenos ni devuelve borrados", () => {
-    const ops = planGuildLayout([{ id: "9", name: "charla", type: 0, parent_id: null }], true);
-    expect(ops.some((o) => o.name === "charla")).toBe(false);
-    expect(ops.every((o) => o.op === "create_category" || o.op === "create_channel")).toBe(true);
+  it("idempotente: con todo ya en Koyrax no hay cambios; nunca toca canales ajenos ni borra", () => {
+    const existing = LAYOUT.flatMap((c, i) => [
+      { id: `c${i}`, name: c.name, type: CAT, parent_id: null },
+      ...c.channels.map((ch, j) => ({ id: `c${i}-${j}`, name: ch.name, type: 0, parent_id: `c${i}` })),
+    ]);
+    expect(planGuildLayout([...existing, { id: "9", name: "charla", type: 0, parent_id: null }], true)).toEqual([]);
   });
 
-  it("con Comunidad: fichas es foro y daily-release es de anuncios", () => {
-    const ops = planGuildLayout([], true);
-    expect(ops.find((o) => o.name === "fichas")).toMatchObject({ type: 15, parent: "🎤 GIRAS" });
-    expect(ops.find((o) => o.name === "daily-release")).toMatchObject({ type: 5 });
-  });
-
-  it("sin Comunidad: fichas y daily-release son de texto", () => {
-    const ops = planGuildLayout([], false);
-    expect(ops.find((o) => o.name === "fichas")).toMatchObject({ type: 0 });
-    expect(ops.find((o) => o.name === "daily-release")).toMatchObject({ type: 0 });
-  });
-
-  it("incluye ARCHIVO y nunca un canal por artista (lista cerrada)", () => {
-    const names = planGuildLayout([], true).map((o) => o.name);
-    expect(names).toContain("📦 ARCHIVO");
-    expect(names).toContain("archivo");
-    expect(names).not.toContain("u2");
+  it("con Comunidad: daily-release es de anuncios; sin ella, de texto", () => {
+    expect(planGuildLayout([], true).find((o) => o.name === "daily-release")).toMatchObject({ type: 5 });
+    expect(planGuildLayout([], false).find((o) => o.name === "daily-release")).toMatchObject({ type: 0 });
   });
 });
 
@@ -114,6 +113,6 @@ describe("channelFor con deporte", () => {
     ["new_event", "music", "nuevas-giras"],
     ["sale_added", "other", "preventas"],
   ] as const)("%s + %s → #%s", (k, t, c) => expect(channelFor(k, t)).toBe(c));
-  it("el layout tiene #nfl en DEPORTES", () =>
-    expect(LAYOUT.find((c) => c.name === "🏟️ DEPORTES")!.channels.map((c) => c.name)).toContain("nfl"));
+  it("el layout tiene #nfl en TICKETS SPORTS", () =>
+    expect(LAYOUT.find((c) => c.name === "⚽ TICKETS SPORTS")!.channels.map((c) => c.name)).toContain("nfl"));
 });
