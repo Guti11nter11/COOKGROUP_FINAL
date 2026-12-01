@@ -36,3 +36,17 @@ read or touched.
    anything with resale ≥ 1.3×). Release feeds + store/raffle pages + resale price (StockX/GOAT).
 3. **Collectibles** — Pokémon TCG sealed (sets, Pokémon Center / Amazon drops), Pop Mart (Labubu),
    KAWS, Hot Wheels RLC, Funko exclusives; resale from eBay / Cardmarket / StockX.
+
+## Status (01-12-2026)
+
+- **Tickets (phase 1) — live in the test server.** English everywhere (channels, alerts, agenda,
+  reminders, commands `/upcoming /tour /follow /unfollow /signup`). Koyrax card (`renderTicketCard`,
+  embed #0D85C9) is the first message of each artist channel and goes with new tours in
+  #releases-tickets. Channels `🟢「DD-MM」name` (risk from resale ×) in 🎟️ TICKETS EU / 🎫 TICKETS US - ASIA /
+  ⚽ TICKETS SPORTS; archive 📁 ARCHIVED TICKETS. Sign-ups go to #upcoming-tickets as «REMEMBER TO SIGN UP».
+  Old GIRA names were renamed in place (`CATEGORY_RENAMES`, `CHANNEL_NAME`); code keeps the old keys.
+- **Sneakers / collectibles (phases 2-3) — first version.** `core/drops.ts` + job `drops.yml` (3×/day):
+  public RSS (Sneaker News, SneakerFiles; Hypebeast answers 202 = antibot → skipped; collectibles blogs
+  only where robots.txt allows). Only top collabs or resale ≥ 1.3×. Cards in #releases-sneakers /
+  #releases-collectibles. Pending owner: APIFY_TOKEN (StockX/GOAT resale and best sizes), EBAY_APP_ID
+  (eBay sold prices), and the go-ahead to copy the ticket format to the community server.
