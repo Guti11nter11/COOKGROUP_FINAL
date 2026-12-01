@@ -4,7 +4,7 @@ import type { Show } from "@gira/core";
 import { runCalendar } from "../src/calendar";
 
 const GUILD = "1568641743853715516";
-let posts: { path: string; body: { content: string; flags?: number } }[] = [];
+let posts: { path: string; body: { content: string; flags?: number; embeds?: unknown[] } }[] = [];
 
 const show = (id: string, saleAt: string): Show => ({
   source: "ticketmaster", sourceId: id, name: "U2 - Tour 2027", attractionIds: ["K1"],
