@@ -1,4 +1,5 @@
 import { ingestShows, processPage, promoteBigTours, runCycle } from "./cycle";
+import { ingestDrops, type DropsInput } from "./drops";
 import { publishSheets, readableMessage, refreshActiveSheets } from "./sheets";
 import type { EnrichInput } from "@gira/core";
 import { announceSignups, applyEnrichment, discover, enrichTodo, followIds, storePriceImage } from "./enrich";
@@ -106,6 +107,7 @@ export default {
         const q = { artistId: url.searchParams.get("artist"), hash: url.searchParams.get("hash"), mime: req.headers.get("content-type") };
         return Response.json(await storePriceImage(env, q, await req.arrayBuffer(), now));
       }
+      if (url.pathname === "/enrich/drops" && req.method === "POST") return Response.json(await ingestDrops(env, (await req.json()) as DropsInput, now));
       if (url.pathname === "/enrich/news" && req.method === "POST") return Response.json(await ingestNews(env, (await req.json()) as NewsInput, now));
       if (url.pathname === "/enrich" && req.method === "POST") {
         // Las fichas marcadas se regeneran en el siguiente ciclo (cada 5 min), sin ráfagas a Discord.

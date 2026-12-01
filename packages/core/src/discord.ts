@@ -35,6 +35,12 @@ export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[]
     { key: "registros-abiertos", name: "upcoming-tickets", kind: "text", topic: "Sign-up links before the drop, with closing date" },
   ] },
   { name: "🎟️ TICKETS EU", channels: [] },
+  { name: "👟 SNEAKERS", channels: [
+    { key: "releases-sneakers", name: "releases-sneakers", kind: "text", topic: "Profitable sneaker drops (collabs, resale ≥ 1.3×): date, SKU, risk, price, resale, StockX/GOAT" },
+  ] },
+  { name: "🎮 COLLECTIBLES", channels: [
+    { key: "releases-collectibles", name: "releases-collectibles", kind: "text", topic: "Pokémon TCG, Pop Mart, KAWS, Hot Wheels RLC, Funko exclusives: date, risk, retail, resale, buy limit, drop links" },
+  ] },
   { name: "📰 NEWS", channels: [
     { key: "noticias", name: "news", kind: "text", topic: "Confirmed news" },
     { key: "rumores", name: "rumors", kind: "text", topic: "Rumours with their certainty" },

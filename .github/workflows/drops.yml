@@ -1,0 +1,33 @@
+name: Drops de sneakers y collectibles
+
+# Lo lanza el Worker a horas fijas (JOB_SLOTS) y también al cambiar el código. Lee RSS públicos de blogs de
+# lanzamientos (respetando robots.txt) y manda al Worker los drops rentables por llegar.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/magical-franklin-u415fe]
+    paths: [.github/workflows/drops.yml, apps/jobs/src/drops.ts, packages/core/src/drops.ts]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drops
+  cancel-in-progress: false
+
+jobs:
+  drops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Leer feeds y enviar
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: npx tsx apps/jobs/src/drops.ts

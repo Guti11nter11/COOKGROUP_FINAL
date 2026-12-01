@@ -1,0 +1,348 @@
+/**
+ * Drops de sneakers y collectibles (Koyrax): lectura de RSS públicos de blogs de lanzamientos, filtro de
+ * lo rentable y la tarjeta de Koyrax. Funciones puras; el trabajo de Actions lee los feeds y el Worker
+ * publica. Solo información: nada de compra automática, raffles con bots ni cuentas.
+ */
+import { KOYRAX, koyraxCard, multiplier, riskFromMultiplier, type KoyraxEmbed } from "./brand";
+
+export type Vertical = "sneakers" | "collectibles";
+
+export interface DropLink {
+  label: string;
+  url: string;
+}
+
+export interface Drop {
+  /** Clave estable: vertical + SKU o nombre normalizado. */
+  id: string;
+  vertical: Vertical;
+  name: string;
+  /** Día del drop (YYYY-MM-DD) o, si solo se sabe el mes, null y `when` con «December 2026». */
+  date: string | null;
+  when?: string | null;
+  sku?: string | null;
+  /** Precio oficial. */
+  retail?: { amount: number; currency: string } | null;
+  /** Reventa (StockX/GOAT/eBay/Cardmarket) en la moneda del retail. */
+  resale?: { low: number; high?: number | null; source: string } | null;
+  /** Colaboración que hace rentable el drop (Travis Scott, Off-White…). */
+  collab?: string | null;
+  bestSizes?: string[];
+  buyLimit?: string | null;
+  /** Tiendas, raffles y páginas oficiales del drop. */
+  links: DropLink[];
+  image?: string | null;
+  /** Artículo de donde sale (blog de lanzamientos). */
+  source: string;
+}
+
+/** Colaboraciones que suelen revenderse por encima de 1,3× (riesgo bajo). */
+export const HYPE_COLLABS: { name: string; re: RegExp }[] = [
+  { name: "Travis Scott", re: /travis scott|cactus jack/i },
+  { name: "Off-White", re: /off-white|off white|virgil abloh/i },
+  { name: "Fragment", re: /\bfragment\b|hiroshi fujiwara/i },
+  { name: "Nigo", re: /\bnigo\b|human made/i },
+  { name: "Union", re: /\bunion (la|los angeles)\b|\bunion x\b|x union\b/i },
+  { name: "A Ma Maniére", re: /a ma mani[eè]re/i },
+  { name: "Supreme", re: /\bsupreme\b/i },
+  { name: "sacai", re: /\bsacai\b/i },
+  { name: "CPFM", re: /cactus plant flea market|\bcpfm\b/i },
+  { name: "Stüssy", re: /st[üu]ssy/i },
+  { name: "KAWS", re: /\bkaws\b/i },
+  { name: "Dior", re: /\bdior\b/i },
+  { name: "Louis Vuitton", re: /louis vuitton/i },
+  { name: "BAPE", re: /\bbape\b|a bathing ape/i },
+  { name: "Comme des Garçons", re: /comme des gar[çc]ons|\bcdg\b/i },
+  { name: "Corteiz", re: /corteiz/i },
+  { name: "Trophy Room", re: /trophy room/i },
+  { name: "Concepts", re: /\bconcepts\b/i },
+  { name: "JJJJound", re: /jjjjound/i },
+  { name: "Bad Bunny", re: /bad bunny/i },
+  { name: "Wales Bonner", re: /wales bonner/i },
+];
+
+export const collabOf = (text: string) => HYPE_COLLABS.find((c) => c.re.test(text))?.name ?? null;
+
+/** Multiplicador de reventa sobre el precio oficial, si hay datos. */
+export function dropMultiplier(d: Pick<Drop, "retail" | "resale">): { low: number; high: number | null } | null {
+  if (!d.retail?.amount || !d.resale?.low) return null;
+  const r = (n: number) => Math.round((n / d.retail!.amount) * 10) / 10;
+  return { low: r(d.resale.low), high: d.resale.high ? r(d.resale.high) : null };
+}
+
+/** Riesgo 1-5: con reventa, por el multiplicador; sin ella, una colaboración top es 2 y lo demás 4. */
+export function dropRisk(d: Drop): number {
+  const m = dropMultiplier(d);
+  if (m) return riskFromMultiplier(m.low, m.high);
+  return d.collab ? 2 : 4;
+}
+
+/** Solo drops rentables: reventa ≥ 1,3× o, sin datos aún, colaboración top. */
+export function isProfitable(d: Drop): boolean {
+  const m = dropMultiplier(d);
+  if (m) return m.low >= 1.3 || (m.high ?? 0) >= 1.6;
+  return d.vertical === "sneakers" ? !!d.collab : !!d.collab || COLLECTIBLE_HYPE.test(d.name);
+}
+
+/** Collectibles que se revenden bien por sí mismos (sin colaboración). */
+export const COLLECTIBLE_HYPE =
+  /pok[eé]mon.*(elite trainer box|\betb\b|booster (box|bundle)|ultra[- ]premium|super[- ]premium|collection box|151|prismatic)|pok[eé]mon center exclusive|labubu|the monsters|pop mart.*(secret|limited)|\bkaws\b|red line club|\brlc\b|funko.*(exclusive|convention|sdcc|nycc|limited edition)/i;
+
+// ── RSS ────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface FeedEntry {
+  title: string;
+  link: string;
+  pubDate: string;
+  /** Texto plano de description + content:encoded. */
+  text: string;
+  categories: string[];
+  image: string | null;
+}
+
+const ENT: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#039;": "'", "&apos;": "'", "&nbsp;": " " };
+export function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&[a-z]+;|&#0?39;/gi, (e) => ENT[e.toLowerCase()] ?? e);
+}
+const cdata = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+const plain = (s: string) => decodeEntities(cdata(s).replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]+>/g, " ")).replace(/[ \t ]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+
+export function parseDropFeed(xml: string): FeedEntry[] {
+  return [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map(([, it]) => {
+    const tag = (n: string) => new RegExp(`<${n}\\b[^>]*>([\\s\\S]*?)</${n}>`, "i").exec(it!)?.[1] ?? "";
+    const raw = `${cdata(tag("description"))}\n${cdata(tag("content:encoded"))}`;
+    const img =
+      /<(?:media:content|media:thumbnail|enclosure)\b[^>]*url="([^"]+)"/i.exec(it!)?.[1] ?? /<img\b[^>]*src="([^"]+)"/i.exec(raw)?.[1] ?? null;
+    return {
+      title: plain(tag("title")),
+      link: plain(tag("link")),
+      pubDate: plain(tag("pubDate")),
+      text: plain(raw),
+      categories: [...it!.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)].map((m) => plain(m[1]!)),
+      image: img ? decodeEntities(img) : null,
+    };
+  });
+}
+
+// ── Extracción ─────────────────────────────────────────────────────────────────────────────────────
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const monthIdx = (m: string) => MONTHS.findIndex((x) => x.startsWith(m.toLowerCase().slice(0, 3)));
+
+/**
+ * Fecha del drop: «Release Date: December 18, 2026» en el texto o «Releases/Dropping December 12th» en el
+ * título. Sin año, el próximo a partir de la publicación. Solo mes: date null y when «December 2026».
+ */
+export function dropDate(title: string, text: string, published: Date): { date: string | null; when: string | null } {
+  const pick = (re: RegExp, s: string) => re.exec(s);
+  const exact =
+    pick(new RegExp(`release date:?\\s*${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s*(\\d{4})?`, "i"), text) ??
+    pick(new RegExp(`(?:releas(?:es|ing)|drop(?:s|ping)|arriv(?:es|ing)|launch(?:es|ing)|available)\\s+(?:on\\s+)?${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b,?\\s*(\\d{4})?`, "i"), title) ??
+    pick(new RegExp(`(?:releas(?:es|ing)|drop(?:s|ping)|arriv(?:es|ing)|launch(?:es|ing)|available)\\s+(?:on\\s+)?${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b,?\\s*(\\d{4})?`, "i"), text);
+  if (exact) {
+    const mi = monthIdx(exact[1]!);
+    const day = Number(exact[2]);
+    let year = exact[3] ? Number(exact[3]) : published.getUTCFullYear();
+    if (!exact[3] && Date.UTC(year, mi, day) < published.getTime() - 30 * 86_400_000) year++;
+    if (mi >= 0 && day >= 1 && day <= 31) return { date: `${year}-${String(mi + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`, when: null };
+  }
+  const month =
+    pick(new RegExp(`(?:release date:?|releas(?:es|ing)|drop(?:s|ping)|arriv(?:es|ing)|launch(?:es|ing))\\s+(?:in\\s+)?${MONTH_RE}\\s+(\\d{4})`, "i"), `${title}\n${text}`) ??
+    pick(new RegExp(`(?:releas(?:es|ing)|drop(?:s|ping))\\s+(?:in\\s+)?(spring|summer|fall|autumn|winter|holiday)\\s+(\\d{4})`, "i"), `${title}\n${text}`);
+  if (month) {
+    const mi = monthIdx(month[1]!);
+    const label = mi >= 0 ? MONTHS[mi]![0]!.toUpperCase() + MONTHS[mi]!.slice(1) : month[1]![0]!.toUpperCase() + month[1]!.slice(1).toLowerCase();
+    return { date: null, when: `${label} ${month[2]}` };
+  }
+  return { date: null, when: null };
+}
+
+/** Precio oficial: «Price: $200», «Retail: €150», «$300 USD». */
+export function dropPrice(text: string): { amount: number; currency: string } | null {
+  const m =
+    /(?:price|retail(?: price)?|msrp)\s*:?\s*([$€£])\s?(\d{1,4}(?:[.,]\d{2})?)/i.exec(text) ??
+    /([$€£])\s?(\d{2,4}(?:\.\d{2})?)\s*(?:usd|eur|gbp)?\b/i.exec(text);
+  if (!m) return null;
+  return { amount: Number(m[2]!.replace(",", ".")), currency: { $: "USD", "€": "EUR", "£": "GBP" }[m[1] as "$"]! };
+}
+
+/** Style Code / SKU: Nike «IO8205-300», adidas «JR1234» (solo tras «Style Code»/«SKU»), New Balance «U9060AAA». */
+export function dropSku(text: string): string | null {
+  const labelled = /(?:style code|style #|sku|product code|art(?:icle)?\.? ?(?:no|#))\s*:?\s*([A-Z0-9]{2,10}(?:-[A-Z0-9]{3})?)\b/i.exec(text);
+  if (labelled && /\d/.test(labelled[1]!)) return labelled[1]!.toUpperCase();
+  return /\b([A-Z]{2}\d{4}-\d{3})\b/.exec(text)?.[1] ?? null;
+}
+
+/** Nombre limpio del drop: sin «Releases December 2026», «Dropping …» ni comillas tipográficas raras. */
+export function dropName(title: string): string {
+  return title
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s*[-–—:|]?\s*(?:official\s+(?:images|look)|first\s+look|detailed\s+look|on[- ]feet).*$/i, "")
+    .replace(new RegExp(`\\s+(?:releas(?:es|ing)|drop(?:s|ping)|arriv(?:es|ing)|launch(?:es|ing)|coming|available)\\b.*$`, "i"), "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 80);
+
+/** Drop de sneakers desde una entrada de RSS (o null si no parece un lanzamiento con fecha). */
+export function sneakerFromEntry(e: FeedEntry, now: Date): Drop | null {
+  // Resúmenes («…, And More Releasing This Week», «Release Dates»): no son un drop.
+  if (/\band more\b|this week'?s releases|release dates\b|sneaker releases/i.test(e.title)) return null;
+  const published = Number.isNaN(Date.parse(e.pubDate)) ? now : new Date(e.pubDate);
+  const { date, when } = dropDate(e.title, e.text, published);
+  if (!date && !when) return null;
+  const name = dropName(e.title);
+  const sku = dropSku(e.text);
+  return {
+    id: `sneakers:${sku ?? slug(name)}`,
+    vertical: "sneakers",
+    name,
+    date,
+    when,
+    sku,
+    retail: dropPrice(e.text),
+    resale: null,
+    collab: collabOf(`${e.title}\n${e.categories.join(" ")}`),
+    links: [],
+    image: e.image,
+    source: e.link,
+  };
+}
+
+/** Drop todavía por llegar (o de hoy). Los de solo mes valen hasta que acaba ese mes. */
+export function isUpcoming(d: Pick<Drop, "date" | "when">, now: Date): boolean {
+  const today = now.toISOString().slice(0, 10);
+  if (d.date) return d.date >= today;
+  const m = /^([A-Za-z]+) (\d{4})$/.exec(d.when ?? "");
+  if (!m) return false;
+  const mi = monthIdx(m[1]!);
+  if (mi < 0) return Number(m[2]) >= now.getUTCFullYear();
+  return Date.UTC(Number(m[2]), mi + 1, 1) > now.getTime();
+}
+
+/** Une el mismo drop leído en varios blogs: se queda con los datos más completos. */
+export function mergeDrops(drops: Drop[]): Drop[] {
+  const byKey = new Map<string, Drop>();
+  for (const d of drops) {
+    const own = d.sku ? `${d.vertical}:${d.sku}` : d.id;
+    const k = byKey.has(own) ? own : ([...byKey].find(([, x]) => x.vertical === d.vertical && slug(x.name) === slug(d.name))?.[0] ?? own);
+    const prev = byKey.get(k);
+    if (!prev) {
+      byKey.set(k, d);
+      continue;
+    }
+    const merged: Drop = {
+      ...prev,
+      date: prev.date ?? d.date,
+      when: prev.date ?? d.date ? null : prev.when ?? d.when,
+      sku: prev.sku ?? d.sku,
+      retail: prev.retail ?? d.retail,
+      resale: prev.resale ?? d.resale,
+      collab: prev.collab ?? d.collab,
+      image: prev.image ?? d.image,
+      links: [...prev.links, ...d.links.filter((l) => !prev.links.some((p) => p.url === l.url))],
+    };
+    byKey.set(k, merged);
+  }
+  return [...byKey.values()];
+}
+
+// ── Tarjeta ────────────────────────────────────────────────────────────────────────────────────────
+
+const SYM: Record<string, string> = { USD: "$", EUR: "€", GBP: "£" };
+const price = (n: number, cur: string) => `${SYM[cur] ?? ""}${Number.isInteger(n) ? n : n.toFixed(2)}${SYM[cur] ? "" : ` ${cur}`}`;
+
+/** Enlaces de reventa para comparar (búsquedas públicas, sin leer esas webs). */
+export function resellLinks(d: Pick<Drop, "vertical" | "name" | "sku">): DropLink[] {
+  const q = encodeURIComponent(d.sku ?? d.name);
+  const n = encodeURIComponent(d.name);
+  return d.vertical === "sneakers"
+    ? [
+        { label: "StockX", url: `https://stockx.com/search?s=${q}` },
+        { label: "GOAT", url: `https://www.goat.com/search?query=${q}` },
+      ]
+    : [
+        { label: "eBay (sold)", url: `https://www.ebay.com/sch/i.html?_nkw=${n}&LH_Sold=1&LH_Complete=1` },
+        ...(/pok[eé]mon/i.test(d.name) ? [{ label: "Cardmarket", url: `https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${n}` }] : []),
+        { label: "StockX", url: `https://stockx.com/search?s=${n}` },
+      ];
+}
+
+/** Nombre del canal o del mensaje: «🟢「12-12」travis-scott-x-air-jordan-1». */
+export function dropDayMonth(d: Pick<Drop, "date">): string | null {
+  return d.date ? `${d.date.slice(8, 10)}-${d.date.slice(5, 7)}` : null;
+}
+
+/** Tarjeta de Koyrax de un drop: la de sneakers (fecha, SKU, Risk, Price, Resell, Best Sizes, StockX/GOAT) o la de collectibles. */
+export function renderDropCard(d: Drop): KoyraxEmbed {
+  const b = KOYRAX.bullet;
+  const risk = dropRisk(d);
+  const m = dropMultiplier(d);
+  const cur = d.retail?.currency ?? "USD";
+  const day = d.date ? `<t:${Math.floor(Date.parse(`${d.date}T15:00:00Z`) / 1000)}:D>` : d.when ?? "TBA";
+  const resell = d.resale ? (d.resale.high && d.resale.high !== d.resale.low ? `${price(d.resale.low, cur)} - ${price(d.resale.high, cur)}` : price(d.resale.low, cur)) : "TBA";
+  const links = (ls: DropLink[]) => ls.map((l) => `[${l.label}](${l.url})`).join(" · ");
+  const lines =
+    d.vertical === "sneakers"
+      ? [
+          `${KOYRAX.sale} **Release Date: ${day}**`,
+          "",
+          ...(d.collab ? [`${b} **Collab:** ${d.collab}`] : []),
+          `${b} **SKU:** ${d.sku ?? "TBA"}`,
+          `${b} **Risk:** ${risk} / 5`,
+          `${b} **Price:** ${d.retail ? price(d.retail.amount, cur) : "TBA"}`,
+          `${b} **Resell Price:** ${resell}${m ? ` (${multiplier(m.low, m.high)})` : ""}`,
+          `${b} **Best Sizes:** ${d.bestSizes?.length ? d.bestSizes.join(", ") : "TBA"}`,
+        ]
+      : [
+          `${KOYRAX.sale} **Date: ${day}**`,
+          "",
+          `${b} **Risk:** ${risk} / 5`,
+          `${b} **Retail:** ${d.retail ? price(d.retail.amount, cur) : "TBA"}`,
+          `${b} **Resell:** ${resell}`,
+          `${b} **Buy Limit:** ${d.buyLimit ?? "TBA"}`,
+          `${b} **Multiplier:** ${m ? multiplier(m.low, m.high) : "TBA"}`,
+        ];
+  return koyraxCard(
+    d.name,
+    [
+      ...lines,
+      ...(d.links.length ? ["", `${KOYRAX.links} **DROP LINKS**`, links(d.links)] : []),
+      "",
+      `${KOYRAX.links} **RESELL LINKS**`,
+      links(resellLinks(d)),
+      `-# Source: [article](${d.source})`,
+    ],
+    { url: d.source, thumbnail: d.image },
+  );
+}
+
+/** Drop de collectibles desde una entrada de RSS: solo productos que se revenden bien y con fecha. */
+export function collectibleFromEntry(e: FeedEntry, now: Date): Drop | null {
+  if (!COLLECTIBLE_HYPE.test(e.title)) return null;
+  const published = Number.isNaN(Date.parse(e.pubDate)) ? now : new Date(e.pubDate);
+  const { date, when } = dropDate(e.title, e.text, published);
+  if (!date && !when) return null;
+  const name = dropName(e.title).replace(/^(?:pok[eé]mon tcg:\s*)/i, "Pokémon TCG ");
+  const limit = /(?:limit(?:ed)? (?:of |to )?|max(?:imum)? (?:of )?)(\d{1,2}) (?:per (?:customer|order|person|household))/i.exec(e.text);
+  return {
+    id: `collectibles:${slug(name)}`,
+    vertical: "collectibles",
+    name,
+    date,
+    when,
+    retail: dropPrice(e.text),
+    resale: null,
+    collab: collabOf(e.title),
+    buyLimit: limit ? `${limit[1]} per order` : null,
+    links: [],
+    image: e.image,
+    source: e.link,
+  };
+}
