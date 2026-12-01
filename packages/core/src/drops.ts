@@ -183,7 +183,7 @@ export function dropName(title: string): string {
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/\s*[-–—:|]?\s*(?:official\s+(?:images|look)|first\s+look|detailed\s+look|on[- ]feet).*$/i, "")
-    .replace(new RegExp(`\\s+(?:releas(?:es|ing)|drop(?:s|ping)|arriv(?:es|ing)|launch(?:es|ing)|coming|available)\\b.*$`, "i"), "")
+    .replace(new RegExp(`(?:^|\\s+)(?:releas(?:es|ing)|drop(?:s|ping)|arriv(?:es|ing)|launch(?:es|ing)|coming|available)\\b.*$`, "i"), "")
     .replace(/\s+/g, " ")
     .trim();
 }
