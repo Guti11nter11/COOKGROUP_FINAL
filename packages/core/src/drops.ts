@@ -194,10 +194,13 @@ const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p
 export function sneakerFromEntry(e: FeedEntry, now: Date): Drop | null {
   // Resúmenes («…, And More Releasing This Week», «Release Dates»): no son un drop.
   if (/\band more\b|this week'?s releases|release dates\b|sneaker releases/i.test(e.title)) return null;
+  // Exposiciones, tiendas, eventos o campañas: no son un producto a la venta.
+  if (/\b(exhibition|exhibit|pop-?up|store opening|flagship|museum|campaign|lookbook|documentary|film|event)\b/i.test(e.title)) return null;
   const published = Number.isNaN(Date.parse(e.pubDate)) ? now : new Date(e.pubDate);
   const { date, when } = dropDate(e.title, e.text, published);
   if (!date && !when) return null;
   const name = dropName(e.title);
+  if (name.length < 6) return null;
   const sku = dropSku(e.text);
   return {
     id: `sneakers:${sku ?? slug(name)}`,

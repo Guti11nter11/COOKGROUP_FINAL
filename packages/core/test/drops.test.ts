@@ -125,3 +125,11 @@ describe("resúmenes semanales", () => {
     expect(sneakerFromEntry(e, NOW)).toBeNull();
   });
 });
+
+describe("no son drops", () => {
+  const e = (title: string) => ({ title, link: "x", pubDate: "", text: "", categories: [], image: null });
+  it("exposiciones o títulos sin nombre de producto", () => {
+    expect(sneakerFromEntry(e("The BAPE STA 25th Anniversary Exhibition Opens December 5"), NOW)).toBeNull();
+    expect(sneakerFromEntry(e("Releasing December 6th"), NOW)).toBeNull();
+  });
+});
