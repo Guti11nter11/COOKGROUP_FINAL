@@ -105,7 +105,7 @@ describe("fichas por artista en Discord", () => {
     expect(notices).toHaveLength(1);
     expect(notices[0]!.body.content).toContain("<#NEW1>");
     expect(notices[0]!.body.embeds[0].title).toContain("Artista Uno");
-    expect(notices[0]!.body.content).toContain("2 fechas nuevas");
+    expect(notices[0]!.body.content).toContain("2 new dates");
     expect(await env.DB.prepare("SELECT COUNT(*) n FROM delivery WHERE status = 'sent'").first()).toEqual({ n: 2 });
   });
 

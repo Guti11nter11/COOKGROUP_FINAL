@@ -49,7 +49,7 @@ conciertos o artista para un radar personal que busca conseguir entradas. Devuel
 una venta o preventa con fecha, un sorteo (ballot) que abre o cierra, un registro, la apertura para
 socios o abonados, entradas de una final o un partido concreto, un concierto o fecha nueva, entradas
 que vuelven a estar disponibles. Ignora menús, tienda, museo, tours del estadio, hospitality y paquetes
-de viaje u hotel. "summary" en español, una frase con fechas y horas si aparecen. "quote" es una línea
+de viaje u hotel. "summary" en inglés, una frase con fechas y horas si aparecen. "quote" es una línea
 LITERAL de las dadas. "category": presale, on_sale, signup, extra_date u other. No inventes nada.
 Responde en JSON: {"items":[{"summary":"","quote":"","category":""}]}`;
 

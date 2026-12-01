@@ -29,20 +29,20 @@ describe("comandos de Discord", () => {
       env.DB.prepare("INSERT INTO follow (artist_id, tier) VALUES ('a1', 3)"),
     ]);
     const gira = (await (await SELF.fetch(await signed({ type: 2, data: { name: "gira", options: [{ name: "artista", value: "u2" }] } }))).json()) as { data: { content: string; flags: number } };
-    expect(gira.data.content).toContain("no tiene preventas ni ventas por llegar");
+    expect(gira.data.content).toContain("no upcoming presales or sales");
     expect(gira.data.flags & 64).toBe(64); // solo lo ves tú
-    const dejar = (await (await SELF.fetch(await signed({ type: 2, data: { name: "dejar", options: [{ name: "artista", value: "U2" }] } }))).json()) as { data: { content: string } };
-    expect(dejar.data.content).toContain("Dejo de seguir");
+    const dejar = (await (await SELF.fetch(await signed({ type: 2, data: { name: "unfollow", options: [{ name: "artist", value: "U2" }] } }))).json()) as { data: { content: string } };
+    expect(dejar.data.content).toContain("Unfollowed");
     expect(await env.DB.prepare("SELECT COUNT(*) n FROM follow").first()).toEqual({ n: 0 });
   });
 
   it("/proximas sin ventas", async () => {
     const r = (await (await SELF.fetch(await signed({ type: 2, data: { name: "proximas" } }))).json()) as { data: { content: string } };
-    expect(r.data.content).toContain("No hay preventas");
+    expect(r.data.content).toContain("No presales or sales");
   });
   it("/gmail: solo administradores; la clave va en mensaje efímero", async () => {
     const no = (await (await SELF.fetch(await signed({ type: 2, member: { permissions: "0" }, data: { name: "gmail" } }))).json()) as { data: { content: string } };
-    expect(no.data.content).toContain("Solo el propietario");
+    expect(no.data.content).toContain("Only the server owner");
     const yes = (await (await SELF.fetch(await signed({ type: 2, member: { permissions: "8" }, data: { name: "gmail" } }))).json()) as { data: { content: string; flags: number } };
     expect(yes.data.content).toContain("GIRA_TOKEN");
     expect(yes.data.flags & 64).toBe(64);

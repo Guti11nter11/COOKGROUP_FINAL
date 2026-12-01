@@ -54,7 +54,7 @@ describe("reloj de Koyrax", () => {
     await runCalendar(env, new Date("2026-11-10T08:05:00Z"));
     const rec = at("C_REC");
     expect(rec).toHaveLength(1);
-    expect(rec[0]!.body.content).toContain("⏰ **En 1 hora** · <t:1794301200:F>\n• **U2** · Artist Presale");
+    expect(rec[0]!.body.content).toContain("⏰ **In 1 hour** · <t:1794301200:F>\n• **U2** · Artist Presale");
     expect(rec[0]!.body.content).toContain("🇪🇸 Sevilla, 🇪🇸 Barcelona → <#CH_U2>");
     expect(rec[0]!.body.flags! & 4096).toBe(0); // suena (no silencioso)
     posts = [];
@@ -81,7 +81,7 @@ describe("reloj de Koyrax", () => {
     expect(at("C_WEEK")).toHaveLength(1);
     posts = [];
     await runCalendar(env, new Date("2026-11-09T21:02:00Z"));
-    expect(at("C_DAY").map((p) => p.body.content).join("\n")).toContain("Resumen del día");
+    expect(at("C_DAY").map((p) => p.body.content).join("\n")).toContain("Daily summary");
     posts = [];
     await runCalendar(env, new Date("2026-11-09T21:07:00Z"));
     expect(at("C_DAY")).toHaveLength(0);

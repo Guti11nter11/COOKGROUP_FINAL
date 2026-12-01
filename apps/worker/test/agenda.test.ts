@@ -35,7 +35,7 @@ describe("agenda de deporte", () => {
     const r = await postAgenda(env, { sections: [{ channel: "futbol", title: "⚽ Próximos partidos", lines: ["<t:1:f> · **Real Madrid – Atleti**"] }, { channel: "nfl", title: "", lines: [] }] }, NOW);
     expect(r).toEqual({ channels: 2 });
     const fut = posts.find((p) => p.path.includes("C_FUT"))!.body.content as string;
-    expect(fut).toContain("# 🏟️ Agenda de entradas · Fútbol");
+    expect(fut).toContain("# 🏟️ Ticket agenda · Football");
     expect(fut).toContain("**Real Madrid – Atleti**");
     const nflMsg = posts.find((p) => p.path.includes("C_NFL"))!.body.content as string;
     expect(nflMsg).toContain("**NFL London Game 2027** · 🇬🇧 London · Venta general:");

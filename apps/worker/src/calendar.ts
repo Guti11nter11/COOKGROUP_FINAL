@@ -43,7 +43,7 @@ export async function loadSlots(env: Env, now: Date): Promise<SaleSlot[]> {
       for (const w of actionableSales(s, now)) {
         if (!w.startsAt) continue;
         const k = `${artistId}|${w.label.toLowerCase()}|${w.startsAt}`;
-        const slot = slots.get(k) ?? { artistId, artist: e.name, channelId: e.channel, label: w.label, startsAt: w.startsAt, dates: [] };
+        const slot = slots.get(k) ?? { artistId, artist: e.name, channelId: e.channel, label: w.kind === "general" ? "General Sale" : w.label, startsAt: w.startsAt, dates: [] };
         if (!slot.dates.some((d) => d.url === s.url)) slot.dates.push({ city: s.venue.city, country: s.venue.country, localDate: s.localDate, url: s.url });
         slots.set(k, slot);
       }
@@ -80,7 +80,7 @@ async function newsSince(env: Env, since: Date): Promise<{ artist: string; text:
     e.counts.set(a.kind, (e.counts.get(a.kind) ?? 0) + 1);
     by.set(a.artistName, e);
   }
-  const words: Record<string, [string, string]> = { new_event: ["fecha nueva", "fechas nuevas"], extra_date: ["fecha extra", "fechas extra"], sale_added: ["venta nueva", "ventas nuevas"] };
+  const words: Record<string, [string, string]> = { new_event: ["new date", "new dates"], extra_date: ["extra date", "extra dates"], sale_added: ["new sale", "ventas nuevas"] };
   return [...by].map(([artist, e]) => ({
     artist,
     channelId: e.channel,
@@ -208,15 +208,15 @@ export async function updateStatusPanel(env: Env, now: Date): Promise<boolean> {
   const last = await env.DB.prepare("SELECT started_at, ok FROM job_run ORDER BY id DESC LIMIT 1").first<{ started_at: string; ok: number | null }>();
   const ok = last?.ok === 1 && now.getTime() - Date.parse(last.started_at) < 15 * 60_000;
   const text = [
-    `## ${ok ? "🟢" : "🟠"} Estado de Koyrax`,
-    `Último ciclo: <t:${Math.floor(Date.parse(last?.started_at ?? now.toISOString()) / 1000)}:R>${ok ? "" : " · revisar"}`,
+    `## ${ok ? "🟢" : "🟠"} Koyrax status`,
+    `Last cycle: <t:${Math.floor(Date.parse(last?.started_at ?? now.toISOString()) / 1000)}:R>${ok ? "" : " · check"}`,
     `Seguidos: **${c?.follows ?? 0}** (sin tope: cada gira grande que sale se añade sola) · fechas futuras: **${c?.shows ?? 0}**`,
-    `Catálogo de Ticketmaster: Europa, Latinoamérica y EE. UU./Canadá, 11 veces al día`,
+    `Ticketmaster catalogue: Europe, Latin America and US/Canada, 11 times a day`,
     `Canales de gira activos: **${c?.sheets ?? 0}** · archivados: ${c?.archived ?? 0}`,
-    `Noticias (24 h): ${c?.news24 ?? 0} · avisos pendientes: ${c?.pending ?? 0}`,
-    `Ticketmaster hoy: ${c?.tm ?? 0} / 5.000 llamadas · fechas con precio: ${c?.priced ?? 0} · recintos con aforo: ${c?.venues ?? 0}`,
-    `Dispositivos con notificaciones: ${c?.devices ?? 0}`,
-    `-# Se actualiza cada hora`,
+    `News (24 h): ${c?.news24 ?? 0} · pending alerts: ${c?.pending ?? 0}`,
+    `Ticketmaster today: ${c?.tm ?? 0} / 5,000 calls · dates with price: ${c?.priced ?? 0} · venues with capacity: ${c?.venues ?? 0}`,
+    `Devices with notifications: ${c?.devices ?? 0}`,
+    `-# Updated every hour`,
   ].join("\n");
   const ch = await new Guild(env).byName("estado");
   if (!ch) return false;
@@ -251,14 +251,14 @@ export async function announceCalendar(env: Env, origin: string): Promise<void> 
     env,
     ch.id,
     [
-      "📱 **App Koyrax para el iPhone**",
-      `1. Abre en Safari: ${setup}`,
-      "2. Pulsa *Registrar con Face ID* (solo hace falta una vez; la sesión dura un año).",
-      "3. Compartir → *Añadir a pantalla de inicio*, ábrela desde ahí y activa las notificaciones en Ajustes.",
+      "📱 **Koyrax app for iPhone**",
+      `1. Open in Safari: ${setup}`,
+      "2. Tap *Register with Face ID* (only once; the session lasts a year).",
+      "3. Share → *Add to Home Screen*, open it from there and turn on notifications in Settings.",
       "",
-      "📅 **Calendario de preventas** (se actualiza solo cada hora): abre en el iPhone y pulsa *Suscribirse*:",
+      "📅 **Presale calendar** (updates itself every hour): open on the iPhone and tap *Subscribe*:",
       url,
-      "-# Enlaces privados: no los compartas.",
+      "-# Private links: do not share them.",
     ].join("\n"),
     true,
   );

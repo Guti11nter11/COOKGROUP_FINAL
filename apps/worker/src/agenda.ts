@@ -5,7 +5,7 @@ import { Guild } from "./sheets";
 
 /** Canal de deporte → tema de Ticketmaster. */
 const TOPIC: Record<string, string> = { futbol: "football", f1: "f1", tenis: "tennis", nfl: "nfl", "otros-deportes": "other_sport" };
-const NAMES: Record<string, string> = { futbol: "Fútbol", f1: "Fórmula 1", tenis: "Tenis", nfl: "NFL", "otros-deportes": "Otros deportes" };
+const NAMES: Record<string, string> = { futbol: "Football", f1: "Formula 1", tenis: "Tennis", nfl: "NFL", "otros-deportes": "Other sports" };
 const ts = (iso: string, style = "f") => `<t:${Math.floor(Date.parse(iso) / 1000)}:${style}>`;
 
 function pack(blocks: string[], max = 1900): string[] {
@@ -31,7 +31,7 @@ function tmLines(shows: Show[], topic: string, now: Date): string[] {
       const next = actionableSales(s, now)
         .filter((w) => w.startsAt)
         .sort((a, b) => a.startsAt!.localeCompare(b.startsAt!))[0];
-      const sale = next ? `${next.label}: ${ts(next.startsAt!, "f")}` : s.status === "onsale" ? "a la venta" : "venta por anunciar";
+      const sale = next ? `${next.label}: ${ts(next.startsAt!, "f")}` : s.status === "onsale" ? "on sale" : "sale TBA";
       const when = s.startsAt ? ts(s.startsAt, "D") : s.localDate;
       return `${when} · **${s.name}** · ${flag(s.venue.country)} ${s.venue.city} · ${sale} · [Entradas](${s.url})`;
     });
@@ -57,11 +57,11 @@ export async function postAgenda(env: Env, body: { sections?: { channel: string;
     if (!ch) continue;
     const tm = tmLines(shows, TOPIC[s.channel]!, now);
     const blocks = [
-      `# 🏟️ Agenda de entradas · ${NAMES[s.channel]}`,
+      `# 🏟️ Ticket agenda · ${NAMES[s.channel]}`,
       ...(s.lines.length ? [`## ${s.title}`, ...s.lines.slice(0, 20)] : []),
-      ...(tm.length ? ["## 🎟️ A la venta o por salir en Ticketmaster", ...tm] : []),
-      ...(!s.lines.length && !tm.length ? ["Sin ventas a la vista ahora mismo. Los avisos nuevos llegan a este canal."] : []),
-      `-# Actualizado ${ts(now.toISOString(), "R")} · Koyrax · solo información, compras tú`,
+      ...(tm.length ? ["## 🎟️ On sale or coming soon on Ticketmaster", ...tm] : []),
+      ...(!s.lines.length && !tm.length ? ["No sales in sight right now. New alerts arrive in this channel."] : []),
+      `-# Updated ${ts(now.toISOString(), "R")} · Koyrax · info only, you buy`,
     ];
     const msgs = pack(blocks);
     const key = `agenda|${s.channel}`;

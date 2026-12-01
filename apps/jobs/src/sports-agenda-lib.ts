@@ -22,20 +22,12 @@ export function footballLines(matches: FdMatch[], max = 12): string[] {
       const home = CLUBS.find((c) => c.id === m.homeTeam?.id);
       const ours = home ?? CLUBS.find((c) => c.id === m.awayTeam?.id);
       const comp = COMP[m.competition?.code ?? ""] ?? m.competition?.name ?? "";
-      const where = home ? "en casa" : "fuera (entradas para visitantes vía el club)";
-      return `${ts(m.utcDate)} · **${m.homeTeam?.shortName ?? m.homeTeam?.name} – ${m.awayTeam?.shortName ?? m.awayTeam?.name}** · ${comp} · ${where}${ours ? ` · [Entradas](${ours.tickets})` : ""}`;
+      const where = home ? "home" : "away (away tickets via the club)";
+      return `${ts(m.utcDate)} · **${m.homeTeam?.shortName ?? m.homeTeam?.name} – ${m.awayTeam?.shortName ?? m.awayTeam?.name}** · ${comp} · ${where}${ours ? ` · [Tickets](${ours.tickets})` : ""}`;
     });
 }
 
 export type F1Race = { raceName: string; date: string; time?: string; Circuit?: { circuitName?: string; Location?: { locality?: string; country?: string } } };
-
-const GP_ES: Record<string, string> = {
-  Spanish: "España", Madrid: "Madrid", British: "Gran Bretaña", Italian: "Italia", Monaco: "Mónaco", Belgian: "Bélgica", Dutch: "Países Bajos",
-  Austrian: "Austria", Hungarian: "Hungría", Azerbaijan: "Azerbaiyán", Singapore: "Singapur", Japanese: "Japón", Australian: "Australia",
-  Brazilian: "Brasil", "São Paulo": "São Paulo", "Las Vegas": "Las Vegas", Qatar: "Catar", "Abu Dhabi": "Abu Dabi", Mexico: "México",
-  "Mexico City": "Ciudad de México", "United States": "Estados Unidos", Miami: "Miami", Canadian: "Canadá", Chinese: "China",
-  Bahrain: "Baréin", "Saudi Arabian": "Arabia Saudí", "Emilia Romagna": "Emilia-Romaña", Barcelona: "Barcelona",
-};
 
 /** Próximas carreras de F1 con el enlace de la tienda oficial de entradas. */
 export function f1Lines(races: F1Race[], now: Date, max = 8): string[] {
@@ -44,20 +36,20 @@ export function f1Lines(races: F1Race[], now: Date, max = 8): string[] {
     .slice(0, max)
     .map((r) => {
       const key = r.raceName.replace(/ Grand Prix$/, "");
-      const name = GP_ES[key] ? `GP de ${GP_ES[key]}` : r.raceName;
+      const name = key !== r.raceName ? `${key} GP` : r.raceName;
       const place = [r.Circuit?.Location?.locality, r.Circuit?.Location?.country].filter(Boolean).join(", ");
-      return `${ts(`${r.date}T${r.time ?? "12:00:00Z"}`, "D")} · **${name}** · ${place} · [Entradas](https://tickets.formula1.com/en)`;
+      return `${ts(`${r.date}T${r.time ?? "12:00:00Z"}`, "D")} · **${name}** · ${place} · [Tickets](https://tickets.formula1.com/en)`;
     });
 }
 
 /** Grandes torneos de tenis: cuándo se juegan y dónde se compran (las ventas nuevas llegan por la vigilancia de sus webs). */
 export const TENNIS: { name: string; when: string; where: string; tickets: string }[] = [
-  { name: "Open de Australia", when: "enero", where: "Melbourne", tickets: "https://ausopen.com/tickets" },
-  { name: "Mutua Madrid Open", when: "finales de abril", where: "Madrid (Caja Mágica)", tickets: "https://mutuamadridopen.com/entradas/" },
-  { name: "Internazionali d'Italia", when: "mayo", where: "Roma", tickets: "https://www.internazionalibnlditalia.com/en/tickets" },
-  { name: "Roland-Garros", when: "finales de mayo", where: "París", tickets: "https://www.rolandgarros.com/en-us/page/tickets" },
-  { name: "Wimbledon", when: "finales de junio", where: "Londres (sorteo público)", tickets: "https://www.wimbledon.com/en_GB/tickets/index.html" },
-  { name: "US Open", when: "finales de agosto", where: "Nueva York", tickets: "https://www.usopen.org/en_US/tickets/index.html" },
-  { name: "Nitto ATP Finals", when: "noviembre", where: "Turín", tickets: "https://www.nittoatpfinals.com/en/tickets" },
+  { name: "Australian Open", when: "January", where: "Melbourne", tickets: "https://ausopen.com/tickets" },
+  { name: "Mutua Madrid Open", when: "late April", where: "Madrid (Caja Mágica)", tickets: "https://mutuamadridopen.com/entradas/" },
+  { name: "Internazionali d'Italia", when: "May", where: "Rome", tickets: "https://www.internazionalibnlditalia.com/en/tickets" },
+  { name: "Roland-Garros", when: "late May", where: "Paris", tickets: "https://www.rolandgarros.com/en-us/page/tickets" },
+  { name: "Wimbledon", when: "late June", where: "London (public ballot)", tickets: "https://www.wimbledon.com/en_GB/tickets/index.html" },
+  { name: "US Open", when: "late August", where: "New York", tickets: "https://www.usopen.org/en_US/tickets/index.html" },
+  { name: "Nitto ATP Finals", when: "November", where: "Turin", tickets: "https://www.nittoatpfinals.com/en/tickets" },
 ];
-export const tennisLines = () => TENNIS.map((t) => `**${t.name}** · ${t.when} · ${t.where} · [Entradas](${t.tickets})`);
+export const tennisLines = () => TENNIS.map((t) => `**${t.name}** · ${t.when} · ${t.where} · [Tickets](${t.tickets})`);

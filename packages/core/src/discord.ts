@@ -208,23 +208,23 @@ export function renderAlertMessage(
 
 /** Definición de los comandos (la registra el trabajo de montaje de Discord). */
 export const DISCORD_COMMANDS = [
-  { name: "proximas", description: "Próximas preventas y ventas (hora de Madrid)" },
-  { name: "gira", description: "Ir al canal de un artista", options: [{ type: 3, name: "artista", description: "Nombre", required: true }] },
-  { name: "seguir", description: "Seguir a un artista o evento (⭐⭐⭐)", options: [{ type: 3, name: "artista", description: "Nombre en Ticketmaster", required: true }] },
-  { name: "dejar", description: "Dejar de seguir a un artista", options: [{ type: 3, name: "artista", description: "Nombre", required: true }] },
+  { name: "upcoming", description: "Upcoming presales and sales (Madrid time)" },
+  { name: "tour", description: "Go to an artist channel", options: [{ type: 3, name: "artist", description: "Name", required: true }] },
+  { name: "follow", description: "Follow an artist or event (⭐⭐⭐)", options: [{ type: 3, name: "artist", description: "Name on Ticketmaster", required: true }] },
+  { name: "unfollow", description: "Stop following an artist", options: [{ type: 3, name: "artist", description: "Name", required: true }] },
   {
-    name: "registro",
-    description: "Añadir a mano el enlace de registro de una preventa (sale en su ficha al momento)",
+    name: "signup",
+    description: "Add a presale sign-up link by hand (shows in its channel right away)",
     options: [
-      { type: 3, name: "artista", description: "Nombre del artista", required: true },
-      { type: 3, name: "url", description: "Enlace de registro (https://…)", required: true },
-      { type: 3, name: "texto", description: "Qué es (p. ej. Artist presale, tienda oficial)", required: false },
+      { type: 3, name: "artist", description: "Artist name", required: true },
+      { type: 3, name: "url", description: "Sign-up link (https://…)", required: true },
+      { type: 3, name: "text", description: "What it is (e.g. Artist presale, official store)", required: false },
     ],
   },
   {
     name: "livenation",
-    description: "Seguir las preventas de una página de evento de Live Nation (y del resto de fechas de su gira)",
-    options: [{ type: 3, name: "url", description: "Enlace de la página del evento (livenation.es/event/…-edp…)", required: true }],
+    description: "Follow the presales of a Live Nation event page (and the rest of the tour dates)",
+    options: [{ type: 3, name: "url", description: "Event page link (livenation.es/event/…-edp…)", required: true }],
   },
-  { name: "gmail", description: "Conectar tu Gmail (solo lectura) para poner tus códigos y enlaces de preventa en las fichas", default_member_permissions: "8" },
+  { name: "gmail", description: "Connect your Gmail (read-only) to put your presale codes and links in the channels", default_member_permissions: "8" },
 ];

@@ -187,18 +187,18 @@ async function loadExtras(env: Env, artistId: string, shows: Show[], now: Date):
   return { access, venues, prices, signups, homepage, limits, ticketers, resale: resaleRow ? (JSON.parse(resaleRow.json) as ResaleInfo) : null };
 }
 
-const dayFmt = new Intl.DateTimeFormat("es-ES", { timeZone: MADRID, weekday: "short", day: "numeric", month: "short" });
+const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: MADRID, weekday: "short", day: "numeric", month: "short" });
 const clean = (s: string) => s.replace(/\./g, "").replace(/,/g, "").replace(/\s+/g, " ").trim();
 
 /** Un único aviso por artista y ejecución, con enlace a su canal. */
 function noticeText(name: string, alerts: Alert[], shows: Show[], channelId: string, now: Date, forPush = false): string {
   const n = (k: Alert["kind"]) => alerts.filter((a) => a.kind === k).length;
   const parts: string[] = [];
-  if (n("new_event")) parts.push(`${n("new_event")} ${n("new_event") === 1 ? "fecha nueva" : "fechas nuevas"}`);
-  if (n("extra_date")) parts.push(`${n("extra_date")} ${n("extra_date") === 1 ? "fecha extra" : "fechas extra"}`);
-  if (n("sale_added")) parts.push(`${n("sale_added")} ${n("sale_added") === 1 ? "venta nueva" : "ventas nuevas"}`);
-  if (n("sale_changed")) parts.push(`${n("sale_changed")} ${n("sale_changed") === 1 ? "cambio de hora" : "cambios de hora"}`);
-  if (n("status_changed")) parts.push("cambio de estado (cancelación o aplazamiento)");
+  if (n("new_event")) parts.push(`${n("new_event")} ${n("new_event") === 1 ? "new date" : "new dates"}`);
+  if (n("extra_date")) parts.push(`${n("extra_date")} ${n("extra_date") === 1 ? "extra date" : "extra dates"}`);
+  if (n("sale_added")) parts.push(`${n("sale_added")} ${n("sale_added") === 1 ? "new sale" : "new sales"}`);
+  if (n("sale_changed")) parts.push(`${n("sale_changed")} ${n("sale_changed") === 1 ? "time change" : "time changes"}`);
+  if (n("status_changed")) parts.push("status change (cancelled or postponed)");
   const icon = n("extra_date") ? "➕" : n("new_event") ? "🆕" : n("status_changed") ? "⚠️" : "🎟️";
   const ids = new Set(alerts.map((a) => a.sourceId));
   const places = [...new Set(shows.filter((s) => ids.has(s.sourceId)).map((s) => `${flag(s.venue.country)} ${s.venue.city}`))].slice(0, 6);
@@ -212,7 +212,7 @@ function noticeText(name: string, alerts: Alert[], shows: Show[], channelId: str
       ? `${clean(dayFmt.format(new Date(next.startsAt!)))}, ${formatHHmm(next.startsAt!, MADRID)}`
       : `<t:${Math.floor(Date.parse(next.startsAt!) / 1000)}:F>`
     : "";
-  const nextTxt = next ? ` · próxima venta: **${when}** — ${next.label}` : "";
+  const nextTxt = next ? ` · next sale: **${when}** — ${next.kind === "general" ? "General Sale" : next.label}` : "";
   return `${icon} **${name}** · ${parts.join(" · ")}${places.length ? ` (${places.join(", ")})` : ""}${nextTxt} → <#${channelId}>`;
 }
 

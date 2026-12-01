@@ -51,7 +51,7 @@ if (!fresh.length) process.exit(0);
 const SYSTEM = `Lees publicaciones oficiales de ticketeras y artistas para un radar personal que busca conseguir entradas.
 Para cada publicación que anuncie un concierto, gira, festival o evento deportivo con venta o preventa,
 devuelve el artista o evento, la categoría (tour_announced, presale, on_sale, extra_date, sold_out) y un
-resumen en español con fechas, ciudad/recinto y cuándo salen las entradas. Ignora sorteos de redes,
+resumen en inglés con fechas, ciudad/recinto y cuándo salen las entradas. Ignora sorteos de redes,
 merchandising y publicaciones sin evento. "major" es true solo si es un artista o evento de alta demanda
 (artista internacional o muy conocido, festival grande, pabellón o estadio); false para conciertos
 locales pequeños, teatro o música de cámara.

@@ -7,7 +7,7 @@ import { CATEGORIES, EVENT_NAMES, GENERAL_QUERIES, isTravelOffer, nameMatcher, S
 
 /**
  * Radar de noticias (cada 2 h): titulares de los últimos 2 días en varios países, filtrados por
- * artistas seguidos; la IA confirma el artista, lo clasifica y lo resume en español. Solo novedades.
+ * artistas seguidos; la IA confirma el artista, lo clasifica y lo resume en inglés. Solo novedades.
  */
 const STATE = ".news-state/seen.json";
 const MAX_AGE_MS = 48 * 3600_000;
@@ -38,7 +38,7 @@ const SYSTEM = `Clasificas titulares de música, festivales y deporte de alta de
 conseguir entradas (sorteos, preventas, registros y ventas cuentan como accionables).
 Para cada titular di a qué artista de su lista de candidatos se refiere de verdad (o null si no es ese
 artista: homónimos, palabras normales…), la categoría (${CATEGORIES.join(", ")}) y un resumen de una
-línea en español con lo accionable (fechas, ciudades, cuándo es la preventa o venta). Sin inventar.
+línea en inglés con lo accionable (fechas, ciudades, cuándo es la preventa o venta). Sin inventar.
 "europe" es true solo si afecta a fechas o ventas en Europa o Reino Unido (o es una gira mundial que
 incluye Europa). "latam" es true si afecta a fechas o ventas en Latinoamérica (México, Centroamérica,
 Caribe o Sudamérica). "usa" es true si afecta a fechas o ventas en EE. UU. o Canadá. Todos false si

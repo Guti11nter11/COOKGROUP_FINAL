@@ -16,8 +16,8 @@ export interface SaleSlot {
 
 /** Sin "mañana a esta hora": de eso ya avisa el resumen diario de las 22:00. */
 export const REMINDERS = [
-  { key: "1h", ms: 3600_000, text: "en 1 hora" },
-  { key: "10m", ms: 10 * 60_000, text: "en 10 minutos" },
+  { key: "1h", ms: 3600_000, text: "in 1 hour" },
+  { key: "10m", ms: 10 * 60_000, text: "in 10 minutes" },
 ] as const;
 
 export const slotKey = (s: Pick<SaleSlot, "artistId" | "label" | "startsAt">) => `${s.artistId}|${s.label.toLowerCase()}|${s.startsAt}`;
@@ -43,7 +43,7 @@ export function remindersDue(slots: SaleSlot[], sent: Set<string>, now: Date): {
 
 const cities = (s: SaleSlot) => [...new Map(s.dates.map((d) => [d.city, `${flag(d.country)} ${d.city}`])).values()].join(", ");
 const chan = (s: SaleSlot) => (s.channelId ? ` → <#${s.channelId}>` : "");
-const dayFmt = new Intl.DateTimeFormat("es-ES", { timeZone: MADRID, weekday: "long", day: "numeric", month: "long" });
+const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: MADRID, weekday: "long", day: "numeric", month: "long" });
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: MADRID, year: "numeric", month: "2-digit", day: "2-digit" });
 
 /**
@@ -119,7 +119,7 @@ export function artistLines(list: SaleSlot[]): string[] {
         .sort((a, b) => a.at.localeCompare(b.at))
         .map((g) => {
           const places = [...new Set(g.places)];
-          const shown = places.length > 6 ? `${places.slice(0, 6).join(", ")} y ${places.length - 6} más` : places.join(", ");
+          const shown = places.length > 6 ? `${places.slice(0, 6).join(", ")} and ${places.length - 6} more` : places.join(", ");
           return `\`${hh(g.at)}\` ${uniq(g.labels).join(" · ")} · ${shown}`;
         });
       const [first, ...rest] = parts;
@@ -132,12 +132,12 @@ export function artistLines(list: SaleSlot[]): string[] {
 export function renderDigest(slots: SaleSlot[], news: { artist: string; text: string; channelId: string | null }[], now: Date): string[] {
   const horizon = now.getTime() + 48 * 3600_000;
   const next = slots.filter((s) => Date.parse(s.startsAt) > now.getTime() && Date.parse(s.startsAt) <= horizon);
-  const parts: string[] = [`# 🌙 Resumen del día · ${dayFmt.format(now)}`];
-  if (news.length) parts.push(["## 🆕 Novedades", ...news.slice(0, 15).map((n) => `• **${n.artist}** · ${n.text}${n.channelId ? ` → <#${n.channelId}>` : ""}`)].join("\n"));
+  const parts: string[] = [`# 🌙 Daily summary · ${dayFmt.format(now)}`];
+  if (news.length) parts.push(["## 🆕 New", ...news.slice(0, 15).map((n) => `• **${n.artist}** · ${n.text}${n.channelId ? ` → <#${n.channelId}>` : ""}`)].join("\n"));
   if (next.length) {
     for (const [, list] of byDay(next)) parts.push([`## 📅 ${dayFmt.format(new Date(list[0]!.startsAt))}`, ...artistLines(list)].join("\n"));
-  } else parts.push("Sin preventas ni ventas en las próximas 48 h.");
-  parts.push("-# Horas de Madrid · Koyrax · solo información, compras tú");
+  } else parts.push("No presales or sales in the next 48 h.");
+  parts.push("-# Madrid time · Koyrax · info only, you buy");
   return packText(parts);
 }
 
@@ -145,10 +145,10 @@ export function renderDigest(slots: SaleSlot[], news: { artist: string; text: st
 export function renderWeek(slots: SaleSlot[], now: Date): string[] {
   const horizon = now.getTime() + 7 * 86_400_000;
   const next = slots.filter((s) => Date.parse(s.startsAt) > now.getTime() && Date.parse(s.startsAt) <= horizon);
-  const parts = [`# 🗓️ Esta semana · ventas de los próximos 7 días`];
-  if (!next.length) parts.push("Nada a la vista todavía.");
+  const parts = [`# 🗓️ This week · sales in the next 7 days`];
+  if (!next.length) parts.push("Nothing in sight yet.");
   for (const [, list] of byDay(next)) parts.push([`## ${dayFmt.format(new Date(list[0]!.startsAt))}`, ...artistLines(list)].join("\n"));
-  parts.push(`-# Actualizado <t:${Math.floor(now.getTime() / 1000)}:R> · horas de Madrid`);
+  parts.push(`-# Updated <t:${Math.floor(now.getTime() / 1000)}:R> · Madrid time`);
   return packText(parts);
 }
 

@@ -180,7 +180,7 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     mockTicketmaster(page([...BASE_EVENTS, tmEvent("E8", "K2", "V9", "ES", "2027-07-01"), tmEvent("E9", "K2", "V9", "ES", "2027-07-02")]));
     await cycleAndDrain(LATER);
     expect(notices().map((p) => p.path)).toEqual(["/api/v10/channels/C_NUEVAS/messages"]);
-    expect(JSON.stringify(notices()[0]!.body)).toContain("2 fechas nuevas");
+    expect(JSON.stringify(notices()[0]!.body)).toContain("2 new dates");
   });
 
   it("3. repetir el mismo ciclo no duplica avisos ni mensajes", async () => {

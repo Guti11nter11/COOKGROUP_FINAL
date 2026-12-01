@@ -43,35 +43,38 @@ async function findAttraction(env: Env, name: string): Promise<{ id: string; nam
 export async function handleInteraction(env: Env, raw: string, now: Date): Promise<Response> {
   const i = JSON.parse(raw) as Interaction;
   if (i.type === 1) return Response.json({ type: 1 }); // PING
-  if (i.type !== 2 || !i.data) return reply("No entiendo esa acción.");
-  const opt = (n: string) => i.data!.options?.find((o) => o.name === n)?.value?.trim() ?? "";
+  if (i.type !== 2 || !i.data) return reply("I do not understand that action.");
+  // Comandos en inglés; los nombres de antes (GIRA, en español) siguen valiendo hasta que se registren los nuevos.
+  const OLD: Record<string, string> = { proximas: "upcoming", gira: "tour", seguir: "follow", dejar: "unfollow", registro: "signup", artista: "artist", texto: "text" };
+  const cmd = OLD[i.data.name] ?? i.data.name;
+  const opt = (n: string) => i.data!.options?.find((o) => (OLD[o.name] ?? o.name) === n)?.value?.trim() ?? "";
 
-  if (i.data.name === "proximas") {
+  if (cmd === "upcoming") {
     const slots = (await loadSlots(env, now)).slice(0, 12);
-    if (!slots.length) return reply("No hay preventas ni ventas a la vista ahora mismo.");
-    const day = new Intl.DateTimeFormat("es-ES", { timeZone: MADRID, weekday: "short", day: "numeric", month: "short" });
+    if (!slots.length) return reply("No presales or sales in sight right now.");
+    const day = new Intl.DateTimeFormat("en-GB", { timeZone: MADRID, weekday: "short", day: "numeric", month: "short" });
     return reply(
-      ["**Próximas ventas** (hora de Madrid)", ...slots.map((s) => `\`${day.format(new Date(s.startsAt))} ${formatHHmm(s.startsAt, MADRID)}\` **${s.artist}** · ${s.label}${s.channelId ? ` → <#${s.channelId}>` : ""}`)].join("\n"),
+      ["**Upcoming sales** (Madrid time)", ...slots.map((s) => `\`${day.format(new Date(s.startsAt))} ${formatHHmm(s.startsAt, MADRID)}\` **${s.artist}** · ${s.label}${s.channelId ? ` → <#${s.channelId}>` : ""}`)].join("\n"),
     );
   }
 
-  if (i.data.name === "gira") {
-    const name = opt("artista");
+  if (cmd === "tour") {
+    const name = opt("artist");
     const row = await env.DB.prepare(
       "SELECT a.name, h.channel_id, h.status FROM artist a LEFT JOIN sheet h ON h.artist_id = a.id WHERE lower(a.name) = lower(?) LIMIT 1",
     )
       .bind(name)
       .first<{ name: string; channel_id: string | null; status: string | null }>();
-    if (!row) return reply(`No sigo a «${name}». Usa \`/seguir\` para añadirlo.`);
+    if (!row) return reply(`I do not follow «${name}». Use \`/follow\` to add it.`);
     if (row.status === "active" && row.channel_id) return reply(`**${row.name}** → <#${row.channel_id}>`);
-    return reply(`**${row.name}**: ahora mismo no tiene preventas ni ventas por llegar. Te avisaré en cuanto las tenga.`);
+    return reply(`**${row.name}**: no upcoming presales or sales right now. I will let you know as soon as there are.`);
   }
 
-  if (i.data.name === "seguir") {
-    const name = opt("artista");
-    if (name.length < 2) return reply("Escribe el nombre del artista o evento.");
+  if (cmd === "follow") {
+    const name = opt("artist");
+    if (name.length < 2) return reply("Type the artist or event name.");
     const a = await findAttraction(env, name);
-    if (!a) return reply(`No encuentro «${name}» en Ticketmaster. Prueba con el nombre exacto.`);
+    if (!a) return reply(`I cannot find «${name}» on Ticketmaster. Try the exact name.`);
     const id = `a_${a.id}`;
     const iso = now.toISOString();
     await env.DB.batch([
@@ -81,18 +84,18 @@ export async function handleInteraction(env: Env, raw: string, now: Date): Promi
         "INSERT INTO follow (artist_id, tier, bootstrapped_at, feed_bootstrapped_at) VALUES (?, 3, ?, ?) ON CONFLICT (artist_id) DO UPDATE SET tier = 3, muted_until = NULL",
       ).bind(id, iso, iso),
     ]);
-    return reply(`✅ Siguiendo a **${a.name}**${a.segment ? ` (${a.segment})` : ""} como ⭐⭐⭐. Tendrá canal en cuanto haya una preventa o venta por llegar.`);
+    return reply(`✅ Following **${a.name}**${a.segment ? ` (${a.segment})` : ""} as ⭐⭐⭐. It gets a channel as soon as there is an upcoming presale or sale.`);
   }
 
-  if (i.data.name === "dejar") {
-    const name = opt("artista");
+  if (cmd === "unfollow") {
+    const name = opt("artist");
     const r = await env.DB.prepare("DELETE FROM follow WHERE artist_id IN (SELECT id FROM artist WHERE lower(name) = lower(?))").bind(name).run();
-    return reply(r.meta.changes ? `Dejo de seguir a **${name}**. Su canal se archivará cuando pasen sus ventas.` : `No seguía a «${name}».`);
+    return reply(r.meta.changes ? `Unfollowed **${name}**. Its channel is archived once its sales are over.` : `I was not following «${name}».`);
   }
-  if (i.data.name === "registro") {
-    const name = opt("artista");
+  if (cmd === "signup") {
+    const name = opt("artist");
     const url = opt("url");
-    const label = (opt("texto") || "Registro (añadido a mano)").slice(0, 60);
+    const label = (opt("text") || "Sign-up (added by hand)").slice(0, 60);
     if (!/^https:\/\/[^\s]+$/.test(url) || /queueittoken/i.test(url)) return reply("El enlace tiene que empezar por https:// (y nunca un pase de cola).");
     const a = await env.DB.prepare("SELECT id, name FROM artist WHERE lower(name) = lower(?) LIMIT 1").bind(name).first<{ id: string; name: string }>();
     if (!a) return reply(`No sigo a «${name}». Usa \`/seguir\` primero.`);
@@ -101,29 +104,29 @@ export async function handleInteraction(env: Env, raw: string, now: Date): Promi
       env.DB.prepare("INSERT INTO artist_signup_manual (artist_id, url, label, added_at) VALUES (?, ?, ?, ?) ON CONFLICT (artist_id, url) DO UPDATE SET label = excluded.label").bind(a.id, url, label, iso),
       env.DB.prepare("INSERT OR IGNORE INTO sheet_dirty (artist_id, since) VALUES (?, ?)").bind(a.id, iso),
     ]);
-    return reply(`📝 Registro de **${a.name}** guardado: ${label}. Sale en su ficha en el próximo repaso (unos minutos).`);
+    return reply(`📝 Sign-up for **${a.name}** saved: ${label}. It shows in its channel on the next pass (a few minutes).`);
   }
-  if (i.data.name === "livenation") {
+  if (cmd === "livenation") {
     const url = opt("url").replace(/[?#].*$/, "");
     if (!(await addLnPage(env, url, now))) return reply("Pásame el enlace de la página del evento de Live Nation (p. ej. https://www.livenation.es/event/…-edp1708667).");
-    return reply("🎟️ Hecho: Koyrax leerá esa página y las demás fechas de la gira 4 veces al día; sus preventas (con su hora) entrarán en la ficha y en los recordatorios.");
+    return reply("🎟️ Done: Koyrax reads that page and the other tour dates 4 times a day; their presales (with time) go into the channel and the reminders.");
   }
-  if (i.data.name === "gmail") {
+  if (cmd === "gmail") {
     // Solo administradores (el propietario): la clave permite mandar correos al Worker. La respuesta es efímera.
-    if (!i.member?.permissions || (BigInt(i.member.permissions) & 8n) === 0n) return reply("Solo el propietario del servidor puede usar este comando.");
+    if (!i.member?.permissions || (BigInt(i.member.permissions) & 8n) === 0n) return reply("Only the server owner can use this command.");
     return reply(
       [
-        "📬 **Conectar tu Gmail** (solo lectura; solo lo ves tú)",
-        "1. Abre <https://script.google.com> con la cuenta de Gmail donde te registras en las preventas → **Nuevo proyecto**.",
-        `2. Pega el script: <${GMAIL_SCRIPT}> (botón *Raw*, copiar todo).`,
-        "3. ⚙️ **Configuración del proyecto → Propiedades del script → Añadir**: `GIRA_TOKEN` =",
+        "📬 **Connect your Gmail** (read-only; only you see this)",
+        "1. Open <https://script.google.com> with the Gmail account you use for presale sign-ups → **New project**.",
+        `2. Paste the script: <${GMAIL_SCRIPT}> (*Raw* button, copy all).`,
+        "3. ⚙️ **Project settings → Script properties → Add**: `GIRA_TOKEN` =",
         `\`${await inboxToken(env)}\``,
-        "4. Arriba elige la función `instalar` → **Ejecutar** → acepta los permisos de Google (leer Gmail y conectar con Koyrax).",
-        "Desde ese momento, cada 5 min lee tus correos nuevos de preventas y pone **un** código y **un** enlace por preventa en la ficha (🔐 Tu acceso). No guarda los correos.",
-        "-# No compartas esta clave. Si la pierdes, vuelve a usar /gmail.",
+        "4. At the top pick the `instalar` function → **Run** → accept the Google permissions (read Gmail and connect to Koyrax).",
+        "From then on, every 5 min it reads your new presale emails and puts **one** code and **one** link per presale in the channel (🔐 Your access). Emails are not stored.",
+        "-# Do not share this key. If you lose it, use /gmail again.",
       ].join("\n"),
     );
   }
-  return reply("Comando desconocido.");
+  return reply("Unknown command.");
 }
 
