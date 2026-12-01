@@ -133,3 +133,13 @@ describe("registros de festivales (30-11)", () => {
     expect(pickSignups([{ text: "Presale", href: "https://www.glastonburyfestivals.co.uk/register", context: "" }], shows, "x.com")).toEqual([]);
   });
 });
+
+describe("registros de zonas no cubiertas (01-12)", () => {
+  it("un registro de la gira de Asia u Oceanía no vale (Cobrand …/TRAsia)", async () => {
+    const { outOfScope } = await import("../src/signups-lib");
+    expect(outOfScope("https://drop.cobrand.com/d/BrunoMars/TRAsia")).toBe(true);
+    expect(outOfScope("https://laylo.com/x/australia-tour")).toBe(true);
+    expect(outOfScope("https://drop.cobrand.com/d/BrunoMars/Subscribe")).toBe(false);
+    expect(outOfScope("https://drop.cobrand.com/d/ChaseAtlantic/dontlookdowneuuk2027")).toBe(false);
+  });
+});

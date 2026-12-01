@@ -148,7 +148,10 @@ export function presaleSignal(link: SignupLink, raw?: RawLink): boolean {
 
 /** Registros de países que GIRA no cubre (Australia, Nueva Zelanda, Asia): no sirven. Pura. */
 export function outOfScope(url: string): boolean {
-  const host = new URL(url).hostname;
+  const u = new URL(url);
+  const host = u.hostname;
+  // Registro de la gira de Asia u Oceanía («…/TRAsia», «australia-tour»): zonas aún no cubiertas.
+  if (/asia|australia|oceania|japan|korea|apac|newzealand|new-zealand/i.test(u.pathname)) return true;
   return /\.(com\.au|co\.nz|com\.sg|co\.jp|jp|com\.hk|co\.kr|com\.my|co\.th|com\.ph|ae)$/.test(host);
 }
 
