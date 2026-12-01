@@ -3,173 +3,173 @@
   "programs": [
     {
       "match": "^ovo\\b|\\bovo (hydro|arena)?\\s*presale",
-      "how": "Boletín de los recintos OVO (OVO Hydro de Glasgow, OVO Arena Wembley): registrarse en la web del recinto; el código llega por email"
+      "how": "OVO venues newsletter (OVO Hydro Glasgow, OVO Arena Wembley): sign up on the venue website; the code arrives by email"
     },
     {
       "match": "gigs in scotland",
-      "how": "Boletín de Gigs in Scotland (promotora escocesa): el código de la preventa llega por email",
+      "how": "Gigs in Scotland newsletter (Scottish promoter): the presale code arrives by email",
       "url": "https://www.gigsinscotland.com/"
     },
     {
       "match": "metropolis",
-      "how": "Boletín de Metropolis Music (promotora): el código de la preventa llega por email",
+      "how": "Metropolis Music newsletter (promoter): the presale code arrives by email",
       "url": "https://www.metropolismusic.com/"
     },
     {
       "match": "kilimanjaro",
-      "how": "Boletín de Kilimanjaro Live (promotora): el código de la preventa llega por email",
+      "how": "Kilimanjaro Live newsletter (promoter): the presale code arrives by email",
       "url": "https://www.kilimanjarolive.co.uk/"
     },
     {
       "match": "\\bdhp\\b",
-      "how": "Boletín de DHP Family (promotora): el código de la preventa llega por email",
+      "how": "DHP Family newsletter (promoter): the presale code arrives by email",
       "url": "https://www.dhpfamily.com/"
     },
     {
       "match": "academy music group|\\bamg\\b|o2 academy",
-      "how": "Boletín de Academy Music Group (salas O2 Academy): el código de la preventa llega por email",
+      "how": "Academy Music Group newsletter (O2 Academy venues): the presale code arrives by email",
       "url": "https://www.academymusicgroup.com/"
     },
     {
       "match": "cuffe ?(&|and) ?taylor",
-      "how": "Boletín de Cuffe & Taylor (promotora): el código de la preventa llega por email",
+      "how": "Cuffe & Taylor newsletter (promoter): the presale code arrives by email",
       "url": "https://www.cuffeandtaylor.com/"
     },
     {
       "match": "s\\.?\\s?s\\.?\\s?music|santander",
-      "how": "Clientes de Banco Santander con tarjeta Mastercard (Santander SMusic): entran pagando con esa tarjeta"
+      "how": "Banco Santander customers with a Mastercard (Santander SMusic): access by paying with that card"
     },
     {
       "match": "registrados livenation|livenation\\.es",
-      "how": "Registrados en LiveNation.es: con la sesión iniciada en livenation.es aparece el botón «Entradas en Preventa» en la página del evento",
+      "how": "LiveNation.es account: logged in on livenation.es, the «Entradas en Preventa» button appears on the event page",
       "url": "https://www.livenation.es/"
     },
     {
       "match": "verified ?fan",
-      "how": "Ticketmaster Verified Fan: registrarse ANTES en el enlace del artista; si te seleccionan, el código llega por SMS la víspera (es por sorteo, no por orden de llegada)"
+      "how": "Ticketmaster Verified Fan: sign up BEFOREHAND on the artist link; if selected, the code arrives by SMS the day before (it is a draw, not first come first served)"
     },
     {
       "match": "\\bciti\\b|citibank|citi card",
-      "how": "Tarjeta Citi (EE. UU.): Citi Entertainment; se validan los 6 primeros dígitos de la tarjeta y se paga con ella"
+      "how": "Citi card (US): Citi Entertainment; the first 6 digits of the card are checked and you pay with it"
     },
     {
       "match": "capital ?one",
-      "how": "Tarjeta Capital One (EE. UU.): se meten los 6 primeros dígitos de la tarjeta como código y se paga con ella",
+      "how": "Capital One card (US): enter the first 6 digits of the card as the code and pay with it",
       "url": "https://www.capitalone.com/credit-cards/benefits/entertainment/presales"
     },
     {
       "match": "\\bchase\\b",
-      "how": "Tarjeta Chase (EE. UU.): se validan los primeros dígitos de la tarjeta y se paga con ella"
+      "how": "Chase card (US): the first digits of the card are checked and you pay with it"
     },
     {
       "match": "bank of america|\\bbofa\\b|wells fargo|cash app",
-      "how": "Tarjeta del banco indicado (EE. UU.): se validan los primeros dígitos de la tarjeta y se paga con ella"
+      "how": "Card from the named bank (US): the first digits of the card are checked and you pay with it"
     },
     {
       "match": "verizon",
-      "how": "Cliente de Verizon: Verizon Access en la app My Verizon (por orden de llegada; máximo 4 entradas salvo que el artista ponga menos)",
+      "how": "Verizon customers: Verizon Access in the My Verizon app (first come first served; max 4 tickets unless the artist sets fewer)",
       "url": "https://www.verizon.com/my-access-rewards/"
     },
     {
       "match": "t-?mobile|magenta status|t-life",
-      "how": "Cliente de T-Mobile (EE. UU.): preventa en la app T-Life"
+      "how": "T-Mobile customers (US): presale in the T-Life app"
     },
     {
       "match": "sirius ?xm",
-      "how": "Suscriptor de SiriusXM: el código sale en la app SXM"
+      "how": "SiriusXM subscribers: the code is in the SXM app"
     },
     {
       "match": "mastercard|priceless",
-      "how": "Pagar con una Mastercard: se accede desde Priceless o metiendo los primeros dígitos de la tarjeta en Ticketmaster",
+      "how": "Pay with a Mastercard: access through Priceless or by entering the first digits of the card on Ticketmaster",
       "url": "https://www.priceless.com/"
     },
     {
       "match": "american express|\\bamex\\b",
-      "how": "Tarjeta American Express: se validan los primeros dígitos de la tarjeta en la ticketera",
+      "how": "American Express card: the first digits of the card are checked on the ticketing site",
       "url": "https://www.americanexpress.com/en-gb/benefits/presale-tickets/"
     },
     {
       "match": "\\bvisa\\b",
-      "how": "Pagar con una tarjeta Visa (se validan los primeros dígitos en la ticketera)"
+      "how": "Pay with a Visa card (the first digits are checked on the ticketing site)"
     },
     {
       "match": "\\bo2\\b|priority",
-      "how": "Cliente de O2 (Reino Unido): la preventa sale en la app O2 Priority",
+      "how": "O2 customers (UK): the presale is in the O2 Priority app",
       "url": "https://priority.o2.co.uk/"
     },
     {
       "match": "vodafone|veryme",
-      "how": "Cliente de Vodafone: código en la app VeryMe Rewards (Reino Unido)",
+      "how": "Vodafone customers: code in the VeryMe Rewards app (UK)",
       "url": "https://www.vodafone.co.uk/veryme"
     },
     {
       "match": "\\bmojo\\b",
-      "how": "Suscribirse a la newsletter de MOJO: el código llega por email antes de la preventa",
+      "how": "Subscribe to the MOJO newsletter: the code arrives by email before the presale",
       "url": "https://www.mojo4music.com/"
     },
     {
       "match": "kerrang",
-      "how": "Newsletter de Kerrang!: el código llega por email",
+      "how": "Kerrang! newsletter: the code arrives by email",
       "url": "https://www.kerrang.com/"
     },
     {
       "match": "planet rock",
-      "how": "Registro en Planet Rock: el código llega por email",
+      "how": "Planet Rock sign-up: the code arrives by email",
       "url": "https://www.planetrock.com/"
     },
     {
       "match": "radio ?x",
-      "how": "Registro en Radio X: el código llega por email",
+      "how": "Radio X sign-up: the code arrives by email",
       "url": "https://www.radiox.co.uk/"
     },
     {
       "match": "absolute radio",
-      "how": "Registro en Absolute Radio: el código llega por email",
+      "how": "Absolute Radio sign-up: the code arrives by email",
       "url": "https://planetradio.co.uk/absolute-radio/"
     },
     {
       "match": "\\bmcd\\b",
-      "how": "Registro en MCD (promotora de Irlanda): el código llega por email",
+      "how": "MCD sign-up (Irish promoter): the code arrives by email",
       "url": "https://www.mcd.ie/"
     },
     {
       "match": "aeg",
-      "how": "Registro en AEG Presents: el código llega por email",
+      "how": "AEG Presents sign-up: the code arrives by email",
       "url": "https://www.aegpresents.co.uk/"
     },
     {
       "match": "\\bsjm\\b",
-      "how": "Registro en SJM Concerts: el código llega por email",
+      "how": "SJM Concerts sign-up: the code arrives by email",
       "url": "https://www.sjmconcerts.com/"
     },
     {
       "match": "doctor music",
-      "how": "Newsletter de Doctor Music: el código llega por email",
+      "how": "Doctor Music newsletter: the code arrives by email",
       "url": "https://www.doctormusic.com/"
     },
     {
       "match": "last tour",
-      "how": "Newsletter de Last Tour: el código llega por email",
+      "how": "Last Tour newsletter: the code arrives by email",
       "url": "https://www.lasttour.com/"
     },
     {
       "match": "telekom|magenta",
-      "how": "Cliente de Telekom (Alemania): MagentaMusik Prio Tickets",
+      "how": "Telekom customers (Germany): MagentaMusik Prio Tickets",
       "url": "https://www.magentamusik.de/prio-tickets"
     },
     {
       "match": "paypal",
-      "how": "PayPal Prio Tickets (Alemania): acceso con tu cuenta de PayPal",
+      "how": "PayPal Prio Tickets (Germany): access with your PayPal account",
       "url": "https://www.paypalpriotickets.de/"
     },
     {
       "match": "royal parks",
-      "how": "Registro en la newsletter de The Royal Parks / BST Hyde Park",
+      "how": "Sign up to The Royal Parks / BST Hyde Park newsletter",
       "url": "https://www.bst-hydepark.com/"
     },
     {
       "match": "live ?nation",
-      "how": "Cuenta de Live Nation: el código de la preventa se publica en su web el día antes",
+      "how": "Live Nation account: the presale code is published on its website the day before",
       "url": "https://www.livenation.co.uk/",
       "urlByCountry": {
         "ES": "https://www.livenation.es/",
@@ -184,7 +184,7 @@
     },
     {
       "match": "ticketmaster",
-      "how": "Cuenta de Ticketmaster y seguir al artista: el acceso suele llegar por email",
+      "how": "Ticketmaster account and follow the artist: access usually arrives by email",
       "url": "https://www.ticketmaster.co.uk/",
       "urlByCountry": {
         "ES": "https://www.ticketmaster.es/",
@@ -201,104 +201,104 @@
     },
     {
       "match": "spotify",
-      "how": "Spotify Fans First: invitación por email a los oyentes habituales del artista (cuenta de Spotify)"
+      "how": "Spotify Fans First: email invite to the artist's regular listeners (Spotify account)"
     },
     {
       "match": "amazon music",
-      "how": "Amazon Music: acceso desde la app para oyentes del artista"
+      "how": "Amazon Music: access from the app for the artist's listeners"
     },
     {
       "match": "bandsintown",
-      "how": "Seguir al artista en Bandsintown y pedir acceso a la preventa",
+      "how": "Follow the artist on Bandsintown and request presale access",
       "url": "https://www.bandsintown.com/"
     },
     {
       "match": "laylo",
-      "how": "Registro en el Laylo del artista (aviso por SMS/email)"
+      "how": "Sign up to the artist's Laylo (SMS/email alert)"
     },
     {
       "match": "axs",
-      "how": "Cuenta de AXS y registro en la preventa del evento",
+      "how": "AXS account and sign-up for the event presale",
       "url": "https://www.axs.com/"
     },
     {
       "match": "see tickets",
-      "how": "Cuenta de See Tickets",
+      "how": "See Tickets account",
       "url": "https://www.seetickets.com/"
     },
     {
       "match": "dice",
-      "how": "App de DICE: seguir al artista",
+      "how": "DICE app: follow the artist",
       "url": "https://dice.fm/"
     },
     {
       "match": "santander",
-      "how": "Cliente de Banco Santander: pagar con su tarjeta"
+      "how": "Banco Santander customers: pay with their card"
     },
     {
       "match": "caixabank",
-      "how": "Cliente de CaixaBank: pagar con su tarjeta"
+      "how": "CaixaBank customers: pay with their card"
     },
     {
       "match": "movistar",
-      "how": "Cliente de Movistar: acceso desde su app o web de ventajas"
+      "how": "Movistar customers: access from their perks app or website"
     },
     {
       "match": "el corte ingl",
-      "how": "Venta en El Corte Inglés (cuenta en su web)",
+      "how": "Sale at El Corte Inglés (account on their website)",
       "url": "https://www.elcorteingles.es/entradas/"
     },
     {
       "match": "\\bsupport\\b|telonero",
-      "how": "Preventa del telonero: código o enlace en su boletín y redes"
+      "how": "Support act presale: code or link in their newsletter and socials"
     },
     {
       "match": "\\bradio\\b",
-      "how": "Preventa de radio: código que da la emisora (en antena, web o redes)"
+      "how": "Radio presale: code given by the station (on air, website or socials)"
     },
     {
       "match": "banamex",
-      "how": "Tarjeta Citibanamex (México): se validan los primeros dígitos y se paga con ella"
+      "how": "Citibanamex card (Mexico): the first digits are checked and you pay with it"
     },
     {
       "match": "preferred seating|preferred tickets",
-      "how": "Asientos preferentes de tarjeta (Amex, Citi o Chase según la fecha): se validan los primeros dígitos de la tarjeta"
+      "how": "Card preferred seating (Amex, Citi or Chase depending on the date): the first digits of the card are checked"
     },
     {
       "match": "\\blocal\\b",
-      "how": "Preventa local: para quien vive cerca (código del boletín del recinto o de la promotora de la zona)"
+      "how": "Local presale: for people living nearby (code from the venue or local promoter newsletter)"
     },
     {
       "match": "three ?\\+|^three presale|from three",
-      "how": "Cliente de Three (Reino Unido): la preventa sale en la app Three+"
+      "how": "Three customers (UK): the presale is in the Three+ app"
     },
     {
       "match": "hsbc",
-      "how": "Tarjeta HSBC (crédito o débito): se validan los primeros dígitos y se paga con ella"
+      "how": "HSBC card (credit or debit): the first digits are checked and you pay with it"
     },
     {
       "match": "citizens bank",
-      "how": "Tarjeta de Citizens Bank (EE. UU.): se validan los primeros dígitos y se paga con ella"
+      "how": "Citizens Bank card (US): the first digits are checked and you pay with it"
     },
     {
       "match": "si[eè]ges pr[ée]f[ée]rentiels",
-      "how": "Asientos preferentes de tarjeta (Amex, Citi o Chase según la fecha): se validan los primeros dígitos de la tarjeta"
+      "how": "Card preferred seating (Amex, Citi or Chase depending on the date): the first digits of the card are checked"
     },
     {
       "match": "social media",
-      "how": "Preventa en redes del artista: el código se publica en sus redes (Instagram, X, TikTok) poco antes"
+      "how": "Artist socials presale: the code is posted on their socials (Instagram, X, TikTok) shortly before"
     },
     {
       "match": "caesars rewards",
-      "how": "Socio de Caesars Rewards (casinos de EE. UU.): la preventa sale en tu cuenta de Caesars Rewards"
+      "how": "Caesars Rewards members (US casinos): the presale shows in your Caesars Rewards account"
     },
     {
       "match": "\\bmarketing\\b",
-      "how": "Preventa de marketing: el código lo reparten la promotora o el recinto (boletín o redes) poco antes"
+      "how": "Marketing presale: the code is handed out by the promoter or venue (newsletter or socials) shortly before"
     },
     {
       "match": "\\breward(s)?\\b.*presale|rewards? (member|club)|\\b(onyx|diamond|platinum|gold|silver|copper|turquoise)/\\w+ reward",
-      "how": "Socios del programa de puntos del casino o recinto (según el nivel indicado): la preventa sale en su cuenta de socio"
+      "how": "Members of the casino or venue points programme (at the stated tier): the presale shows in their member account"
     }
   ]
 }

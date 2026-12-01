@@ -76,7 +76,7 @@ describe("una línea por artista y día", () => {
   });
 });
 
-describe("países con varias horas el mismo día (EE. UU., Canadá)", () => {
+describe("países con varias horas el mismo día (USA, Canadá)", () => {
   it("un solo tramo con el rango de horas, sin repetir ciudades ni etiquetas", async () => {
     const { artistLines } = await import("../src/calendar");
     const mk = (label: string, at: string, places: [string, string][]) => ({ artistId: "bb", artist: "Beach Bunny", channelId: "BB", label, startsAt: at, dates: places.map(([city, country]) => ({ city, country, localDate: "2027-04-01", url: city })) });
@@ -90,7 +90,7 @@ describe("países con varias horas el mismo día (EE. UU., Canadá)", () => {
       mk("Venta general", "2026-11-13T18:00:00Z", [["Los Angeles", "US"]]),
     ]);
     expect(lines).toEqual([
-      "`10:00` **Beach Bunny** · Venta general · 🇨🇭 Zürich — `16:00` Citi® Cardmember Preferred Tickets · Venta general · T-Mobile® Concert Perks · 🇺🇸 EE. UU. 16:00–19:00, 🇨🇦 CANADÁ 18:00 → <#BB>",
+      "`10:00` **Beach Bunny** · Venta general · 🇨🇭 Zürich — `16:00` Citi® Cardmember Preferred Tickets · Venta general · T-Mobile® Concert Perks · 🇺🇸 USA 16:00–19:00, 🇨🇦 CANADA 18:00 → <#BB>",
     ]);
   });
 });

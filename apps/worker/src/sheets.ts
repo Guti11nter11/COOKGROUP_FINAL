@@ -276,7 +276,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     const channelName = koyraxChannelName(artist.name, drop.risk, drop.dropAt);
     // Imagen de precios (si el trabajo de enriquecer la generó): sustituye al texto del mensaje de precios.
     const img = active ? await env.DB.prepare("SELECT hash, mime FROM price_image WHERE artist_id = ?").bind(artist_id).first<{ hash: string; mime: string }>() : null;
-    let hash = stableHash(msgs.join("\u0000").replace(/-# Actualizado <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
+    let hash = stableHash(msgs.join("\u0000").replace(/-# (Actualizado|Updated) <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
     const pending = await env.DB.prepare("SELECT 1 AS x FROM delivery WHERE artist_id = ? AND status = 'pending' LIMIT 1").bind(artist_id).first();
     if (active && sheet?.status === "active" && hash === sheet.content_hash && !pending) {
       if (!sheet.tracked_sale || !sheet.rendered_json) {
@@ -333,7 +333,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     // La tarjeta enlaza a su propio canal (en un canal nuevo aún no se conocía el id).
     if (!sheet?.channel_id) {
       msgs[0] = CARD + JSON.stringify(renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, channelId));
-      hash = stableHash(msgs.join("\u0000").replace(/-# Actualizado <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
+      hash = stableHash(msgs.join("\u0000").replace(/-# (Actualizado|Updated) <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
     }
 
     // Ficha: editar los mensajes existentes en vez de publicar otros nuevos.
@@ -464,7 +464,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
   return { updated: Math.min(touched, maxDiscordArtists), notices, ...(errors.length ? { errors } : {}) };
 }
 
-const PRICES_HEADER = "## 💶 Precios oficiales";
+const PRICES_HEADER = "## 💶 Official prices";
 
 /** Espera que pide Discord en un 429 (cabecera Retry-After, en segundos); infinita si no la da (no se reintenta). */
 function retryAfterMs(r: Response): number {

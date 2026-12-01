@@ -12,7 +12,7 @@ const show = (id: string, cc: string, city: string, date: string, sales: [string
   startsAt: `${date}T19:00:00Z`,
   localDate: date,
   status: "onsale",
-  ticketLimit: "Límite de 4 entradas por persona.",
+  ticketLimit: "Límite de 4 entradas per person.",
   url: `https://tm.example/${id}`,
   isPackage: false,
   sales: sales.map(([kind, label, at]) => ({ kind: kind as never, label, startsAt: at, endsAt: null, url: null, orderRank: 0 })),
@@ -34,18 +34,18 @@ describe("renderArtistSheet (formato tipo Akari)", () => {
   const all = msgs.join("\n");
   const T = (iso: string) => `<t:${Date.parse(iso) / 1000}:F>`;
 
-  it("cada mensaje cabe en Discord (≤ 2.000 caracteres)", () => expect(msgs.every((m) => m.length <= 2000)).toBe(true));
+  it("cada mensaje cabe en Discord (≤ 2,000 caracteres)", () => expect(msgs.every((m) => m.length <= 2000)).toBe(true));
 
   it("cabecera: gira con estrellas, países, límite, reventa para comparar y enlaces; nada de aforo total ni fuentes", () => {
     const head = msgs[0]!;
     expect(head).toMatch(/^# <a:Koyrax11:1400819770852642917> U2 — The Greatest Show On Earth World Tour 2027 ⭐⭐⭐ <a:Koyrax11:1400819770852642917>\n/);
     expect(head).toContain("🇪🇸");
     expect(head).toContain("🇬🇧");
-    expect(head).toContain("**Límite de entradas:** **4** por persona");
-    expect(head).not.toContain("Precios oficiales");
+    expect(head).toContain("**Ticket limit:** **4** per person");
+    expect(head).not.toContain("Official prices");
     expect(head).not.toContain("Aforo");
     expect(head).not.toContain("Deezer");
-    expect(head).toContain("**Reventa (para comparar):** [Viagogo](https://www.viagogo.com/secure/search?q=U2) · [StubHub](https://www.stubhub.com/secure/search?q=U2)");
+    expect(head).toContain("**Resale (to compare):** [Viagogo](https://www.viagogo.com/secure/search?q=U2) · [StubHub](https://www.stubhub.com/secure/search?q=U2)");
     expect(head).not.toContain("SeatGeek"); // SeatGeek es venta oficial, no reventa
     expect(head).toContain("[Ticketmaster ES](https://www.ticketmaster.es/artist/u2-entradas/736365)");
     expect(head).toContain("[Ticketmaster UK](https://www.ticketmaster.co.uk/u2-tickets/artist/736365)");
@@ -58,8 +58,8 @@ describe("renderArtistSheet (formato tipo Akari)", () => {
     expect(b).not.toContain("Madrid ·");
     expect(b).not.toContain("Registro");
     // Preventa del artista: enlace único; mientras no llegue al correo, el enlace general de cada fecha.
-    expect(b).toContain("## 🎟️ Artist Presale\n🔑 Enlace único");
-    expect(b).toContain(`🕙 ${T("2026-11-10T09:00:00Z")}\n🇪🇸 [Barcelona · jue 13 may 2027](`);
+    expect(b).toContain("## 🎟️ Artist Presale\n🔑 Unique link");
+    expect(b).toContain(`🕙 ${T("2026-11-10T09:00:00Z")}\n🇪🇸 [Barcelona · Thu 13 May 2027](`);
     // La misma preventa en Reino Unido, a otra hora, dentro del mismo bloque y después.
     expect(b.indexOf(T("2026-11-10T10:00:00Z"))).toBeGreaterThan(b.indexOf("Sevilla"));
     expect(b.indexOf("London")).toBeGreaterThan(b.indexOf(T("2026-11-10T10:00:00Z")));
@@ -99,37 +99,37 @@ describe("renderArtistSheet: datos de enriquecimiento", () => {
     resale: {
       low: 1.8, high: 3.2, confidence: "media", basis: "Basado en 3 giras anteriores de estadio en Europa", difficulty: "muy alta",
       markets: [{ country: "GB", city: "London", localDate: "2027-06-19", median: 320, p25: 240, p75: 450, currency: "USD", listings: 85, source: "StubHub" }],
-      history: [{ text: "En 2023 la pista llegó a 600 € en reventa", source: "elpais.com" }],
+      history: [{ text: "En 2023 la pista llegó a €600 en reventa", source: "elpais.com" }],
     },
   });
   const head = msgs[0]!;
-  const prices = msgs.find((m) => m.startsWith("## 💶 Precios oficiales"))!;
+  const prices = msgs.find((m) => m.startsWith("## 💶 Official prices"))!;
   it("precios en su propio mensaje, uno por país con la tabla más completa y sin fuentes", () => {
-    expect(prices).toContain("🇪🇸 **ESPAÑA**\n• Pista · **181,50 €**\n• PL1 Grada · **255 €**\n• PL5 Grada · **85 €**");
-    expect(prices).toContain("🇬🇧 **REINO UNIDO:** **£70** – **£210**");
+    expect(prices).toContain("🇪🇸 **SPAIN**\n• Pista · **€181.50**\n• PL1 Grada · **€255**\n• PL5 Grada · **€85**");
+    expect(prices).toContain("🇬🇧 **UNITED KINGDOM:** **£70** – **£210**");
     expect(prices).not.toMatch(/Fuente|abc\.es|mercadeopop/);
     expect(prices).not.toContain("## 🎟️");
   });
   it("aforo solo por recinto", () => {
     expect(head).not.toContain("Aforo");
-    expect(msgs.join("\n")).toContain("· Estadio Sevilla (70.000)");
+    expect(msgs.join("\n")).toContain("· Estadio Sevilla (70,000)");
   });
   it("reventa: solo el multiplicador (sin mercado, historial ni explicación del modelo)", () => {
-    expect(head).toContain("**Reventa estimada:** ×1,8–×3,2 sobre el oficial");
-    expect(head).toContain("**Dificultad para conseguir entrada:** muy alta");
+    expect(head).toContain("**Estimated resale:** ×1.8–×3.2 face value");
+    expect(head).toContain("**Difficulty to get tickets:** very high");
     expect(head).not.toContain("Basado en");
     expect(head).not.toContain("mediana");
     expect(head).not.toContain("🕘");
   });
   it("límite de entradas de prensa por país cuando la ticketera no lo da", () => {
     const s = { ...shows[2]!, ticketLimit: null };
-    expect(renderArtistSheet(artist, [s], NOW, { limits: { GB: 6 } })[0]).toContain("**Límite de entradas:** **6** por persona");
-    expect(renderArtistSheet(artist, [s], NOW)[0]).toContain("**Límite de entradas:** sin confirmar todavía");
+    expect(renderArtistSheet(artist, [s], NOW, { limits: { GB: 6 } })[0]).toContain("**Ticket limit:** **6** per person");
+    expect(renderArtistSheet(artist, [s], NOW)[0]).toContain("**Ticket limit:** not confirmed yet");
     // Sin dato del país: el de la misma gira en otro país.
-    expect(renderArtistSheet(artist, [s], NOW, { limits: { DE: 4 } })[0]).toContain("**Límite de entradas:** **4** por persona");
+    expect(renderArtistSheet(artist, [s], NOW, { limits: { DE: 4 } })[0]).toContain("**Ticket limit:** **4** per person");
   });
   it("money", () => {
-    expect(money(1500, "EUR")).toBe("1.500 €");
+    expect(money(1500, "EUR")).toBe("€1,500");
     expect(money(70, "GBP")).toBe("£70");
   });
 });
@@ -188,9 +188,9 @@ describe("dónde registrarse en cada preventa (mensaje de sign up)", () => {
   const su = msgs.find((m) => m.startsWith("## 📝 Sign up"))!;
   const line = (label: string) => su.split("\n").find((l) => l.startsWith(`**${label}**`))!;
   it("preventa del artista → enlace de registro de su web oficial", () =>
-    expect(line("Artist Presale")).toBe("**Artist Presale** → Registro **[AQUÍ](https://www.bandsintown.com/t/1?release_id=abc)**"));
-  it("Mastercard → cómo entrar y web del programa", () => expect(line("Mastercard Presale")).toContain("Pagar con una Mastercard"));
-  it("MOJO → newsletter de MOJO", () => expect(line("MOJO Presale")).toContain("**[AQUÍ](https://www.mojo4music.com/)**"));
+    expect(line("Artist Presale")).toBe("**Artist Presale** → Sign up **[HERE](https://www.bandsintown.com/t/1?release_id=abc)**"));
+  it("Mastercard → cómo entrar y web del programa", () => expect(line("Mastercard Presale")).toContain("Pay with a Mastercard"));
+  it("MOJO → newsletter de MOJO", () => expect(line("MOJO Presale")).toContain("**[HERE](https://www.mojo4music.com/)**"));
   it("solo el momento de salida, nunca hasta cuándo dura", () => {
     const s2 = show("e", "GB", "London", "2027-07-16", [["artist", "Artist Presale", "2026-11-10T09:00:00Z"]]);
     s2.sales[0]!.endsAt = "2026-11-11T21:00:00Z";
@@ -200,21 +200,21 @@ describe("dónde registrarse en cada preventa (mensaje de sign up)", () => {
   });
   it("sin enlace localizado → lo dice y apunta a la web oficial", () => {
     const none = renderArtistSheet({ name: "Jamiroquai" }, list, NOW, { homepage: "https://www.jamiroquai.com/" }).join("\n");
-    expect(none).toContain("**Artist Presale** → registro aún no localizado — mira la [web oficial](https://www.jamiroquai.com/)");
+    expect(none).toContain("**Artist Presale** → sign-up not found yet — check the [official website](https://www.jamiroquai.com/)");
   });
 });
 
-describe("giras largas (EE. UU.)", () => {
+describe("giras largas (USA)", () => {
   const cities = ["Atlanta", "Chicago", "Dallas", "Denver", "Houston", "Miami", "Boston", "Seattle", "Phoenix", "Detroit"];
   const list = cities.map((c, i) =>
     show(`us${i}`, "US", c, `2027-07-${String(i + 1).padStart(2, "0")}`, [["registration", "Verified Fan Presale", "2026-11-12T15:00:00Z"], ["general", "General Onsale", "2026-11-14T15:00:00Z"]], { name: "Gira Grande" }),
   );
   const msgs = renderArtistSheet({ name: "Gira Grande", tier: 3 }, list, NOW);
   it("las fechas con enlace salen una vez y cada venta las cita en corto", () => {
-    const dates = msgs.find((m) => m.startsWith("## 📍 Fechas (10)"))!;
+    const dates = msgs.find((m) => m.startsWith("## 📍 Dates (10)"))!;
     expect(dates).toContain("[Atlanta · ");
     const vf = msgs.join("\n").split(/\n(?=## )/).find((b) => b.startsWith("## 🎟️ Verified Fan Presale"))!;
-    expect(vf).toContain("🇺🇸 Atlanta 1 jul · Chicago 2 jul · Dallas 3 jul");
+    expect(vf).toContain("🇺🇸 Atlanta 1 Jul · Chicago 2 Jul · Dallas 3 Jul");
     expect(vf).not.toContain("https://");
     expect(msgs.length).toBeLessThanOrEqual(5);
   });
@@ -225,14 +225,14 @@ describe("cómo se entra en cada venta", () => {
   const all = renderArtistSheet({ name: "U2" }, [show("1", "ES", "Barcelona", "2027-05-13", sales)], NOW).join("\n");
   const block = (label: string) => all.split(/\n(?=## )/).find((b) => b.startsWith(`## 🎟️ ${label}`))!;
   it("fan club / artista / registro → enlace único y, mientras no llegue, el enlace general", () => {
-    expect(block("Fan Club Presale")).toContain("🔑 Enlace único");
+    expect(block("Fan Club Presale")).toContain("🔑 Unique link");
     expect(block("Fan Club Presale")).toContain("(https://tm.example/1)");
   });
   it("con el acceso de tu correo: tu enlace y tu código (uno de cada), sin el enlace general", () => {
     const access = [{ kind: "fanclub" as const, label: "Fan Club Presale", code: "U2FAN26", url: "https://www.ticketmaster.es/event/x?did=fan", receivedAt: "2026-11-09T09:00:00Z" }];
     const t = renderArtistSheet({ name: "U2" }, [show("1", "ES", "Barcelona", "2027-05-13", sales)], NOW, { access }).join("\n");
     const b = t.split(/\n(?=## )/).find((x) => x.startsWith("## 🎟️ Fan Club Presale"))!;
-    expect(b).toContain("🔐 **Tu acceso** (de tu correo): **[AQUÍ](https://www.ticketmaster.es/event/x?did=fan)** · código `U2FAN26`");
+    expect(b).toContain("🔐 **Your access** (from your inbox): **[HERE](https://www.ticketmaster.es/event/x?did=fan)** · code `U2FAN26`");
     expect(b).not.toContain("🔑");
     expect(b).not.toContain("https://tm.example/1");
     // La de Mastercard no es de ese correo: sigue igual.
@@ -242,24 +242,24 @@ describe("cómo se entra en cada venta", () => {
     const access = [{ kind: "card" as const, label: "Mastercard Presale", code: "MC123", url: null, receivedAt: "2026-11-09T09:00:00Z" }];
     const t = renderArtistSheet({ name: "U2" }, [show("1", "ES", "Barcelona", "2027-05-13", sales)], NOW, { access }).join("\n");
     const b = t.split(/\n(?=## )/).find((x) => x.startsWith("## 🎟️ Mastercard Presale"))!;
-    expect(b).toContain("🔐 **Tu acceso** (de tu correo): código `MC123`");
+    expect(b).toContain("🔐 **Your access** (from your inbox): code `MC123`");
     expect(b).toContain("(https://tm.example/1)");
   });
   it("tarjeta → página del evento con el código o la tarjeta", () => {
-    expect(block("Mastercard Presale")).toContain("🔢 Página del evento + código: Pagar con una Mastercard");
+    expect(block("Mastercard Presale")).toContain("🔢 Event page + code: Pay with a Mastercard");
     expect(block("Mastercard Presale")).toContain("(https://tm.example/1)");
   });
-  it("venta general → página del evento", () => expect(block("Venta general")).toContain("(https://tm.example/1)"));
+  it("venta general → página del evento", () => expect(block("General Sale")).toContain("(https://tm.example/1)"));
   it("Live Nation, SiriusXM y recinto dicen de dónde sale el código", () => {
     const s = show("3", "US", "South Bend", "2027-10-02", [["promoter", "LIVE NATION PRESALE", "2026-11-11T15:00:00Z"], ["platform", "SiriusXM Presale", "2026-11-11T15:00:00Z"], ["venue", "Venue Presale", "2026-11-11T15:00:00Z"]]);
     const t = renderArtistSheet({ name: "Bon Jovi" }, [s], NOW).join("\n");
-    expect(t).toContain("🔢 Página del evento + código: Cuenta de Live Nation: el código de la preventa se publica en su web el día antes **[AQUÍ](https://www.livenation.com/)**");
-    expect(t).toContain("🔢 Página del evento + código: Suscriptor de SiriusXM");
-    expect(t).toContain("🔢 Página del evento + código: el código del boletín del recinto");
+    expect(t).toContain("🔢 Event page + code: Live Nation account: the presale code is published on its website the day before **[HERE](https://www.livenation.com/)**");
+    expect(t).toContain("🔢 Event page + code: SiriusXM subscribers");
+    expect(t).toContain("🔢 Event page + code: the venue newsletter code");
   });
   it("Reserved by Spotify (por invitación) → enlace único", () => {
     const s = show("2", "US", "Tampa", "2027-06-01", [["platform", "Reserved by Spotify", "2026-11-11T14:00:00Z"]]);
-    expect(renderArtistSheet({ name: "U2" }, [s], NOW).join("\n")).toContain("🔑 Enlace único");
+    expect(renderArtistSheet({ name: "U2" }, [s], NOW).join("\n")).toContain("🔑 Unique link");
   });
 });
 
@@ -282,7 +282,7 @@ describe("ticketeras oficiales", () => {
   it("SeatGeek sale en enlaces oficiales (no en reventa)", () => {
     const head = renderArtistSheet({ name: "U2" }, shows, NOW, { ticketers: [{ name: "SeatGeek", url: "https://seatgeek.com/u2-tickets" }] })[0]!;
     expect(head).toContain("[SeatGeek](https://seatgeek.com/u2-tickets)");
-    expect(head.split("**Enlaces oficiales**")[1]).toContain("SeatGeek");
+    expect(head.split("**Official links**")[1]).toContain("SeatGeek");
   });
 });
 
@@ -314,8 +314,8 @@ describe("sign up sin repeticiones", () => {
   it("las preventas sin registro localizado van en una sola línea", () => {
     const s = [show("1", "US", "Toronto", "2027-06-02", [["artist", "Artist Presale", "2026-11-11T15:00:00Z"], ["venue", "Blossom Music Center Presale", "2026-11-11T15:00:00Z"], ["unknown", "Official Presale", "2026-11-12T17:00:00Z"]])];
     const su = renderArtistSheet({ name: "Kings of Leon" }, s, NOW).find((m) => m.startsWith("## 📝 Sign up"))!;
-    expect(su.match(/aún no localizad/g)).toHaveLength(1);
-    expect(su).toContain("**Artist Presale** · **Official Presale** → registros aún no localizados");
+    expect(su.match(/not found yet/g)).toHaveLength(1);
+    expect(su).toContain("**Artist Presale** · **Official Presale** → sign-ups not found yet");
   });
 });
 
@@ -336,9 +336,9 @@ describe("revisión 17:47: idiomas y registros de terceros", () => {
     const s = [show("1", "GB", "London", "2027-07-01", [["unknown", "BST Presale", "2026-11-12T10:00:00Z"], ["unknown", "Support Presale", "2026-11-12T10:00:00Z"], ["unknown", "Depot Presale", "2026-11-12T10:00:00Z"], ["artist", "Artist Presale", "2026-11-11T10:00:00Z"]])];
     const extras = { signups: [{ url: "https://muse.os.fan/signup-embed", label: "Registro", city: null, localDate: null }] };
     const su = renderArtistSheet({ name: "Muse" }, s, NOW, extras).find((m) => m.startsWith("## 📝 Sign up"))!;
-    expect(su).toContain("**Artist Presale** → Registro **[AQUÍ](https://muse.os.fan/signup-embed)**");
+    expect(su).toContain("**Artist Presale** → Sign up **[HERE](https://muse.os.fan/signup-embed)**");
     expect(su.match(/muse\.os\.fan/g)).toHaveLength(1);
-    expect(su).toContain("**Support Presale** → Preventa del telonero");
+    expect(su).toContain("**Support Presale** → Support act presale");
   });
 });
 
@@ -347,24 +347,24 @@ describe("revisión 09:47 (10-11)", () => {
     const s = [show("1", "MX", "Monterrey", "2027-06-07", [["card", "Preventa Banamex", "2026-11-12T16:00:00Z"], ["card", "Preventa Banamex Paquetes VIP", "2026-11-12T16:00:00Z"], ["unknown", "Preferred Seating Presale", "2026-11-12T16:00:00Z"], ["unknown", "Local Presale", "2026-11-12T16:00:00Z"]])];
     const t = renderArtistSheet({ name: "Feid" }, s, NOW).join("\n");
     expect(t).not.toContain("Paquetes VIP");
-    expect(t).toContain("**Preventa Banamex** → Tarjeta Citibanamex (México)");
-    expect(t).toContain("**Preferred Seating Presale** → Asientos preferentes de tarjeta");
-    expect(t).toContain("**Local Presale** → Preventa local");
+    expect(t).toContain("**Preventa Banamex** → Citibanamex card (Mexico)");
+    expect(t).toContain("**Preferred Seating Presale** → Card preferred seating");
+    expect(t).toContain("**Local Presale** → Local presale");
   });
   it("Platinum es la misma venta a precio dinámico (no se repite); Three+ dice cómo se entra", () => {
     const s = [show("1", "GB", "London", "2027-06-07", [["artist", "Artist Presale", "2026-11-12T10:00:00Z"], ["artist", "Artist Presale Platinum", "2026-11-12T10:00:00Z"], ["unknown", "Platinum Onsale", "2026-11-13T10:00:00Z"], ["telco", "Three+ Presale", "2026-11-12T10:00:00Z"]])];
     const t = renderArtistSheet({ name: "Fall Out Boy" }, s, NOW).join("\n");
     expect(t).not.toContain("Platinum");
-    expect(t).toContain("**Three+ Presale** → Cliente de Three (Reino Unido)");
+    expect(t).toContain("**Three+ Presale** → Three customers (UK)");
   });
   it("bancos (HSBC, Citizens), sièges préférentiels, waitlist y redes dicen cómo se entra", () => {
     const s = [show("1", "MX", "Monterrey", "2027-06-07", [["unknown", "Gran Venta HSBC-Crédito y Débito", "2026-11-12T16:00:00Z"], ["unknown", "Citizens Bank Presale", "2026-11-12T16:00:00Z"], ["unknown", "Prévente Sièges Préférentiels", "2026-11-12T16:00:00Z"], ["unknown", "Waitlist Presale", "2026-11-12T16:00:00Z"], ["unknown", "Social Media Presale", "2026-11-12T16:00:00Z"]])];
     const t = renderArtistSheet({ name: "Gorillaz" }, s, NOW).join("\n");
-    expect(t).toContain("**Gran Venta HSBC-Crédito y Débito** → Tarjeta HSBC");
-    expect(t).toContain("**Citizens Bank Presale** → Tarjeta de Citizens Bank");
-    expect(t).toContain("**Prévente Sièges Préférentiels** → Asientos preferentes");
-    expect(t).toContain("**Social Media Presale** → Preventa en redes del artista");
-    expect(t).not.toContain("Registro o boletín de **Waitlist**");
+    expect(t).toContain("**Gran Venta HSBC-Crédito y Débito** → HSBC card");
+    expect(t).toContain("**Citizens Bank Presale** → Citizens Bank card");
+    expect(t).toContain("**Prévente Sièges Préférentiels** → Card preferred seating");
+    expect(t).toContain("**Social Media Presale** → Artist socials presale");
+    expect(t).not.toContain("Sign-up or newsletter of **Waitlist**");
   });
   it("Billet Préférentiels Mastercard = Mastercard Preferred Tickets (un solo bloque, en inglés)", () => {
     const s = [
@@ -390,7 +390,7 @@ describe("revisión 09:47 (13-11)", () => {
   it("un recinto con nombre de banco es preventa del recinto, no de tarjeta", () => {
     const s = [show("1", "US", "San Antonio", "2027-05-01", [["card", "Frost Bank Center Presale", "2026-11-14T15:00:00Z"]])];
     const t = renderArtistSheet({ name: "Deftones" }, s, NOW).join("\n");
-    expect(t).toContain("**Frost Bank Center Presale** → Registro o newsletter del recinto");
+    expect(t).toContain("**Frost Bank Center Presale** → Venue sign-up or newsletter");
     expect(t).not.toContain("tarjeta indicada");
   });
 });
@@ -440,7 +440,7 @@ describe("revisión 17:47 (16-11)", () => {
 describe("revisión 09:47 (18-11)", () => {
   it("las preventas por nivel de socio (Gold/Turquoise Reward) son del programa de puntos del casino o recinto", () => {
     const s = [show("1", "US", "Albuquerque", "2027-05-01", [["unknown", "Gold/Turquoise Reward Presale", "2026-11-20T16:00:00Z"]])];
-    expect(renderArtistSheet({ name: "The Temptations", tier: 2 }, s, NOW).join("\n")).toContain("**Gold/Turquoise Reward Presale** → Socios del programa de puntos");
+    expect(renderArtistSheet({ name: "The Temptations", tier: 2 }, s, NOW).join("\n")).toContain("**Gold/Turquoise Reward Presale** → Members of the casino or venue points programme");
   });
 });
 
@@ -469,16 +469,16 @@ describe("revisión 17:47 (20-11)", () => {
   it("un registro de otra fecha en la misma ciudad no vale para esta preventa", () => {
     const su = signup([seated(1, "2027-02-10"), seated(2, "2027-02-10")]);
     expect(su).not.toContain("link.seated.com");
-    expect(su).toContain("registro aún no localizado");
+    expect(su).toContain("sign-up not found yet");
   });
   it("los de su fecha sí, y sin repetir la misma etiqueta", () => {
     const su = signup([seated(1, "2027-02-10"), seated(3, "2027-02-11"), seated(4, "2027-02-11")]);
-    expect(su).toContain("Registro **[AQUÍ](https://link.seated.com/3)**");
+    expect(su).toContain("Sign up **[HERE](https://link.seated.com/3)**");
     expect(su).not.toContain("seated.com/1");
   });
   it("la ciudad sin espacios sobrantes", () => {
     const s = show("lv", "US", "Las Vegas ", "2027-05-22", [["general", "Venta general", "2026-11-21T18:00:00Z"]]);
-    expect(renderArtistSheet({ name: "Shaun Cassidy" }, [s], NOW).join("\n")).toContain("[Las Vegas · sáb 22 may 2027]");
+    expect(renderArtistSheet({ name: "Shaun Cassidy" }, [s], NOW).join("\n")).toContain("[Las Vegas · Sat 22 May 2027]");
   });
 });
 
@@ -508,7 +508,7 @@ describe("revisión 17:47 (24-11): preventas de suscriptores de la web del artis
   const all = msgs.join("\n");
   it("son del club de fans del artista, no de un recinto o socio", () => {
     expect(all).not.toContain("recinto, promotora o socio");
-    expect(all).toContain("web oficial](https://www.u2.com/)");
+    expect(all).toContain("official website](https://www.u2.com/)");
   });
   it("las variantes de la misma preventa van en un solo bloque", () => expect(all.match(/^## 🎟️ .*Hype Group/gm)).toHaveLength(1));
 });
@@ -536,11 +536,11 @@ describe("revisión 17:47 (24-11): venta general anterior a sus preventas", () =
 });
 
 describe("revisión 17:47 (24-11): preventa con su propio enlace de registro", () => {
-  it("no dice además «registro aún no localizado»", () => {
+  it("no dice además «sign-up not found yet»", () => {
     const s = show("m", "US", "Miami", "2027-08-13", [["artist", "Artist Presale", "2026-12-03T15:00:00Z"]]);
     s.sales[0]!.url = "https://signup.livenation.com/u2";
     const su = renderArtistSheet({ name: "U2", tier: 3 }, [s], NOW, { homepage: "https://www.u2.com/" }).find((m) => m.startsWith("## 📝 Sign up"))!;
-    expect(su).toContain("[enlace de la preventa](https://signup.livenation.com/u2)");
+    expect(su).toContain("[presale link](https://signup.livenation.com/u2)");
     expect(su).not.toContain("no localizado");
   });
 });
@@ -593,12 +593,12 @@ describe("Sign up reestructurado (25-11)", () => {
     const s2 = renderArtistSheet({ name: "Chase Atlantic", tier: 2 }, [only], NOW, {
       signups: [{ url: "https://drop.cobrand.com/d/ChaseAtlantic/x", label: "Cobrand (registro)", city: null, localDate: null }],
     }).find((m) => m.startsWith("## 📝 Sign up"))!;
-    expect(s2).toContain("**Otros registros abiertos:** [Cobrand (registro)](https://drop.cobrand.com/d/ChaseAtlantic/x)");
+    expect(s2).toContain("**Other open sign-ups:** [Cobrand (registro)](https://drop.cobrand.com/d/ChaseAtlantic/x)");
   });
   it("«Request»/sorteo: se explica que metes la tarjeta y solo te cobran si te toca", () => {
     const req = show("r", "GB", "London", "2027-07-01", [["lottery", "Ticket Request", "2026-12-01T10:00:00Z"]]);
     const all = renderArtistSheet({ name: "U2", tier: 3 }, [req], NOW).join("\n");
-    expect(all).toContain("si te toca, te cobran");
+    expect(all).toContain("if you win, you are charged");
   });
   it("«Request» y «random draw» se clasifican como sorteo", async () => {
     const { classifySaleLabel } = await import("../src/presale");
@@ -612,7 +612,7 @@ describe("promotoras del Reino Unido (25-11)", () => {
     const labels = ["Metropolis Presale", "Kilimanjaro Presale", "DHP Presale", "Academy Music Group Presale", "Cuffe & Taylor Presale"];
     const s = show("o2", "GB", "London", "2027-04-26", labels.map((l): [string, string, string] => ["unknown", l, "2026-11-26T10:00:00Z"]));
     const su = renderArtistSheet({ name: "Steve Lacy", tier: 2 }, [s], NOW).find((m) => m.startsWith("## 📝 Sign up"))!;
-    expect(su).toContain("**Metropolis Presale** → Boletín de Metropolis Music (promotora)");
+    expect(su).toContain("**Metropolis Presale** → Metropolis Music newsletter (promoter)");
     expect(su).toContain("metropolismusic.com");
     expect(su).toContain("kilimanjarolive.co.uk");
     expect(su).toContain("dhpfamily.com");
@@ -641,7 +641,7 @@ describe("fichas de los ascendidos (25-11)", () => {
   it("OVO y Gigs in Scotland dicen cómo se entra", () => {
     const s = show("g", "GB", "Glasgow", "2027-05-10", [["unknown", "OVO Presale", "2026-12-03T10:00:00Z"], ["unknown", "Gigs in Scotland Presale", "2026-12-03T10:00:00Z"]], { name: "Chase Atlantic" });
     const su = renderArtistSheet({ name: "Chase Atlantic", tier: 2 }, [s], NOW).find((m) => m.startsWith("## 📝 Sign up"))!;
-    expect(su).toContain("**OVO Presale** → Boletín de los recintos OVO");
+    expect(su).toContain("**OVO Presale** → OVO venues newsletter");
     expect(su).toContain("gigsinscotland.com");
   });
 });

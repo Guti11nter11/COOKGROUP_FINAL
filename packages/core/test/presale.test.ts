@@ -30,7 +30,7 @@ it.each([
   ["Algo raro", "unknown", 99],
 ])("%s → %s", (label, kind, rank) => expect(classifySaleLabel(label)).toEqual({ kind, orderRank: rank }));
 
-describe("preventas de EE. UU.", () => {
+describe("preventas de USA", () => {
   it("guía y tipo de Verified Fan, Citi, Capital One y Verizon", async () => {
     const { presaleGuide, classifySaleLabel } = await import("../src/presale");
     expect(presaleGuide("Ticketmaster Verified Fan Presale")?.how).toMatch(/Verified Fan/);

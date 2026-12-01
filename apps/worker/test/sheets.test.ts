@@ -172,9 +172,9 @@ describe("fichas por artista en Discord", () => {
     ]);
     await publishSheets(env, NOW);
     const body = discordCalls("POST", /\/channels\/NEW\d+\/messages/).map((c) => c.body.content).join("\n");
-    expect(body).toContain("· Estadio (70.000)");
-    expect(body).toContain("🇪🇸 **ESPAÑA:** **45 €** – **250 €**");
-    expect(body).toContain("**Reventa estimada:** ×1,5–×2,5 sobre el oficial\n");
+    expect(body).toContain("· Estadio (70,000)");
+    expect(body).toContain("🇪🇸 **SPAIN:** **€45** – **€250**");
+    expect(body).toContain("**Estimated resale:** ×1.5–×2.5 face value\n");
     expect(body).toMatch(/^# <a:Koyrax11:1400819770852642917> Artista Uno — Tour 2027 ⭐⭐⭐/m);
   });
 
@@ -246,7 +246,7 @@ describe("fichas por artista en Discord", () => {
     expect(await refreshActiveSheets(env, later)).toBe(0); // una vez por cuarto de hora
     await publishSheets(env, later);
     const edited = discordCalls("PATCH", /\/messages\//).map((c) => c.body.content).join("\n");
-    expect(edited).toContain("Venta general");
+    expect(edited).toContain("General Sale");
     expect(edited).not.toContain("Artist Presale");
   });
 });

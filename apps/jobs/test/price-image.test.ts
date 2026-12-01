@@ -11,9 +11,9 @@ describe("imagen de precios", () => {
     ]);
     const html = priceCardHtml("U2", "The Greatest Show On Earth", rows);
     expect(html.indexOf("Red Zone")).toBeLessThan(html.indexOf("PL5 Grada"));
-    expect(html).toContain("181,50 €");
-    expect(html).toContain("ESPAÑA");
-    expect(html).toContain("REINO UNIDO");
+    expect(html).toContain("€181.50");
+    expect(html).toContain("SPAIN");
+    expect(html).toContain("UNITED KINGDOM");
     expect(html).toContain("£70");
     expect(html).not.toMatch(/Fuente/i);
   });
