@@ -1,0 +1,34 @@
+name: Emojis de marca Koyrax (solo nombre e id)
+
+# Lista solo los emojis de marca (Koyrax<n>, KRX<n>) de los servidores donde está el bot: nombre, id y si
+# es animado. Es lo que ya ve cualquiera en el servidor; nada de canales ni mensajes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/magical-franklin-u415fe]
+    paths: [.github/workflows/brand-emojis.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  emojis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Listar
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          H = {"Authorization": f"Bot {os.environ['DISCORD_BOT_TOKEN']}", "User-Agent": "Koyrax (emojis, read-only)"}
+          get = lambda p: json.load(urllib.request.urlopen(urllib.request.Request("https://discord.com/api/v10" + p, headers=H), timeout=30))
+          seen = set()
+          for g in get("/users/@me/guilds"):
+              for e in get(f"/guilds/{g['id']}/emojis"):
+                  if re.fullmatch(r"(Koyrax|KRX)\d+", e.get("name") or "") and e["id"] not in seen:
+                      seen.add(e["id"])
+                      print(f"<{'a' if e.get('animated') else ''}:{e['name']}:{e['id']}>")
+          PY
