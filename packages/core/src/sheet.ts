@@ -1,7 +1,7 @@
 import { presaleGuide, type SaleKind } from "./presale";
 import { isPackageName, stripQueueToken, type SaleWindow, type Show } from "./ticketmaster";
 import { accessFor, type PresaleAccess } from "./inbox";
-import { KOYRAX, koyraxCard, multiplier, riskFromMultiplier, type KoyraxEmbed } from "./brand";
+import { KOYRAX, koyraxCard, multiplier, riskDot, riskFromMultiplier, type KoyraxEmbed } from "./brand";
 
 /** Nombre de canal de Discord para una entidad: "Guns N' Roses" → "guns-n-roses". */
 export function channelSlug(name: string): string {
@@ -246,7 +246,7 @@ export function money(n: number, currency: string): string {
   const sym = CURRENCY[currency] ?? currency;
   return currency === "GBP" || currency === "USD" || currency === "EUR" ? `${sym}${num(n)}` : `${num(n)} ${sym}`;
 }
-const DIFFICULTY: Record<NonNullable<ResaleInfo["difficulty"]>, string> = { baja: "low", media: "medium", alta: "high", "muy alta": "very high" };
+const DIFFICULTY: Record<NonNullable<ResaleInfo["difficulty"]>, string> = { baja: "Low", media: "Medium", alta: "High", "muy alta": "Very High" };
 const times = (n: number) => `×${n.toFixed(1)}`;
 
 /** Preventas con código o tarjeta: se entra en la página del evento y aquí se dice de dónde sale el código. */
@@ -359,7 +359,7 @@ function artistish(label: string, artist: string): boolean {
 function howToJoin(w: SaleWindow, ss: Show[], extras: SheetExtras, artist = ""): string {
   const parts: string[] = [];
   const guide = presaleGuide(w.label, ss[0]?.venue.country);
-  if (guide) parts.push(`${guide.how}${guide.url ? ` **[HERE](${guide.url})**` : ""}`);
+  if (guide) parts.push(`${guide.how}${guide.url ? ` **[HERE](${guide.url})**` : ""}${guide.apps ? ` · App: [App Store](${guide.apps.ios}) · [Google Play](${guide.apps.android})` : ""}`);
   if (w.url) parts.push(`[presale link](${w.url})`);
   if (!guide && w.kind === "unknown" && !artistish(w.label, artist)) {
     const who = w.label.replace(/[®™©]/g, "").replace(new RegExp(PRESALE_WORDS.source, "gi"), " ").replace(/\s+/g, " ").trim();
@@ -380,6 +380,8 @@ function howToJoin(w: SaleWindow, ss: Show[], extras: SheetExtras, artist = ""):
   }
   if (!parts.length) parts.push(REQUIREMENT[w.kind]);
   if (w.kind === "lottery") parts.unshift(LOTTERY);
+  // Los fan clubs suelen ser de pago: la cuota anual da el código (a veces con niveles que entran antes).
+  if (w.kind === "fanclub") parts.push("💳 Usually a paid membership (≈ €20–70/year) that gives the presale code; higher tiers often get earlier access");
   return parts.join(" · ");
 }
 
@@ -430,16 +432,33 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
   const q = encodeURIComponent(artist.name);
   const stars = artist.tier ? ` ${"⭐".repeat(Math.min(3, artist.tier))}` : "";
 
+  // Cabecera con todas las categorías (decisión del propietario, 07-12): lo que no se sabe aún sale como
+  // «Not Confirmed Yet». Con estrellas, el título va sin los emojis de Koyrax.
+  const NC = "Not Confirmed Yet";
+  const drop = ticketDrop(artist.name, shows, now, extras, artist.tier);
+  const priced = live.map((s) => extras.prices?.[s.sourceId]).filter((p): p is PriceInfo => !!p);
+  const cur = mostCommon(priced.map((p) => p.currency));
+  const same = priced.filter((p) => p.currency === cur);
+  const pLo = same.length ? Math.min(...same.map((p) => p.min)) : null;
+  const pHi = same.length ? Math.max(...same.map((p) => p.max)) : null;
+  const caps = live.map(capacity).filter((c): c is number => !!c);
+  const cLo = caps.length ? Math.min(...caps) : null;
+  const cHi = caps.length ? Math.max(...caps) : null;
+  const titleText = noTitle || fold(title) === fold(artist.name) ? artist.name : `${artist.name} — ${title}`;
   const head = [
-    `${noTitle || fold(title) === fold(artist.name) ? `# ${KOYRAX.title} ${artist.name}` : `# ${KOYRAX.title} ${artist.name} — ${title}`}${stars} ${KOYRAX.title}`,
+    stars ? `# ${titleText}${stars}` : `# ${KOYRAX.title} ${titleText} ${KOYRAX.title}`,
     `${countries.join(" ")} · ${live.length} ${live.length === 1 ? "date" : "dates"}`,
     "",
-    `**Ticket limit:** ${limit ?? "not confirmed yet"}`,
-    ...(r?.difficulty ? [`**Difficulty to get tickets:** ${DIFFICULTY[r.difficulty]}`] : []),
-    ...(r ? [`**Estimated resale:** ${times(r.low)}–${times(r.high)} face value`] : []),
-    `**Resale (to compare):** [Viagogo](https://www.viagogo.com/secure/search?q=${q}) · [StubHub](https://www.stubhub.com/secure/search?q=${q}) · [Vivid Seats](https://www.vividseats.com/search?searchTerm=${q})`,
+    `**${drop.isGeneral ? "General Sale" : "First Sale"}:** ${drop.dropAt ? `<t:${Math.floor(Date.parse(drop.dropAt) / 1000)}:f>` : NC}`,
+    `**Ticket Limit:** ${limit ?? NC}`,
+    `**Risk:** ${riskDot(drop.risk)} ${drop.risk} / 5`,
+    `**Difficulty To Get Tickets:** ${r?.difficulty ? DIFFICULTY[r.difficulty] : NC}`,
+    `**Prices:** ${pLo != null && cur ? (pLo === pHi ? money(pLo, cur) : `${money(pLo, cur)} – ${money(pHi!, cur)}`) : NC}`,
+    `**Capacity:** ${cLo ? (cLo === cHi ? num(cLo) : `${num(cLo)} – ${num(cHi!)}`) : NC}`,
+    `**Estimated Resale:** ${r ? `${times(r.low)}–${times(r.high)} face value` : NC}`,
+    `**Resale:** [Viagogo](https://www.viagogo.com/secure/search?q=${q}) · [StubHub](https://www.stubhub.com/secure/search?q=${q}) · [Vivid Seats](https://www.vividseats.com/search?searchTerm=${q})`,
     ...(official.length || extras.homepage || extras.ticketers?.length
-      ? ["", "**Official links**", [...(extras.homepage ? [`[Official website](${extras.homepage})`] : []), ...official.map(([n, u]) => `[${n}](${u})`), ...(extras.ticketers ?? []).map((t) => `[${t.name}](${t.url})`)].join(" · ")]
+      ? ["", "**Official Links**", [...(extras.homepage ? [`[Official website](${extras.homepage})`] : []), ...official.map(([n, u]) => `[${n}](${u})`), ...(extras.ticketers ?? []).map((t) => `[${t.name}](${t.url})`)].join(" · ")]
       : []),
   ].join("\n");
 
@@ -505,6 +524,12 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
     byLabel.set(k, g);
   }
   // Las preventas sin registro localizado van juntas en una línea (no la misma frase repetida).
+  // «Live Nation & SiriusXM Presale» cuando ya hay una línea para cada una: sobra (decisión del propietario, 07-12).
+  const keys = new Set(byLabel.keys());
+  for (const [k, { w }] of byLabel) {
+    const parts = w.label.replace(PRESALE_WORDS, " ").split(/\s*(?:&|\band\b|\/|\+|,)\s*/i).map((x) => x.trim()).filter(Boolean);
+    if (parts.length >= 2 && parts.every((x) => [...keys].some((o) => o !== k && o === labelKey(`${x} Presale`)))) byLabel.delete(k);
+  }
   const joins = [...byLabel.values()].map(({ w, shows: ss }) => ({ w, how: howToJoin(w, ss, extras, artist.name) }));
   const missing = joins.filter((j) => j.how.startsWith("sign-up not found yet"));
   const found = joins.filter((j) => !missing.includes(j));
@@ -559,16 +584,9 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
     // Lo que ha llegado al correo del propietario (un código y un enlace como mucho por preventa).
     const mine = accessFor(w, extras.access ?? []) ?? (w === looseFor ? (loose[0] ?? null) : null);
     const own = mine ? [`🔐 **Your access** (from your inbox):${mine.url ? ` **[HERE](${mine.url})**` : ""}${mine.url && mine.code ? " ·" : ""}${mine.code ? ` code \`${mine.code}\`` : ""}`] : [];
-    const how =
-      w.kind === "general"
-        ? []
-        : unique
-          ? mine?.url
-            ? own
-            : w.kind === "lottery"
-              ? [`${LOTTERY} (see Sign up)${w.url ? ` · [request](${w.url})` : ""}`, ...own]
-              : [`🔑 Unique link by email or SMS to those who signed up (see Sign up); until it arrives, the general link of each date${w.url ? ` · [presale link](${w.url})` : ""}`, ...own]
-          : [codeLine(w, ss[0]?.venue.country), ...own];
+    // Solo la hora y las fechas (decisión del propietario, 07-12): cómo se entra ya está en Sign up. Se
+    // mantiene el acceso propio que llegue al correo y el enlace directo de la preventa si lo hay.
+    const how = w.kind === "general" ? [] : [...(w.url && !mine?.url ? [`[Presale link](${w.url})`] : []), ...own];
     // Sin tu enlace único, el enlace general de cada fecha (decisión del propietario, 2026-11-09).
     const datesOf = (list: Show[]) => (compact ? [shortDates(list)] : list.map(unique && mine?.url ? plainLine : dateLine));
     const slots = [...times.entries()].sort(([a], [b]) => (a || "9999").localeCompare(b || "9999"));
@@ -579,7 +597,7 @@ export function renderArtistSheet(artist: { name: string; tier?: number }, shows
         : [...how, ...slots.flatMap(([t, list]) => [whenOf(t), ...datesOf(list)])];
     return [`## 🎟️ ${w.kind === "general" ? "General Sale" : w.label}`, ...body].join("\n");
   });
-  return sections(head, renderPrices(live, extras.prices ?? {}), signup, datesMsg, [...blocks, `-# Updated <t:${Math.floor(now.getTime() / 1000)}:R> · Koyrax · info only, you buy`]);
+  return sections(head, renderPrices(live, extras.prices ?? {}), signup, datesMsg, [...blocks, `-# Updated <t:${Math.floor(now.getTime() / 1000)}:R> · Koyrax`]);
 }
 
 /** Lo que necesita el canal y la tarjeta de Koyrax de un artista: riesgo y momento del drop. */

@@ -42,8 +42,11 @@ export function riskFromMultiplier(low: number | null | undefined, high?: number
   return mid >= 2.2 ? 1 : mid >= 1.7 ? 2 : mid >= 1.3 ? 3 : mid >= 1.1 ? 4 : 5;
 }
 
-/** 🟢 rentable (riesgo ≤ 2) o 🟡 arriesgado, como en los canales de Koyrax. */
-export const riskDot = (risk: number) => (risk <= 2 ? "🟢" : "🟡");
+/**
+ * Escala de colores (decisión del propietario, 07-12): 🟢 muy bueno, 🟢🟡 bueno, 🟡 regular, 🟡🔴 tirando
+ * a malo, 🔴 malo. Admite medios puntos (4.5 → 🔴).
+ */
+export const riskDot = (risk: number) => (risk < 1.5 ? "🟢" : risk < 2.5 ? "🟢🟡" : risk < 3.5 ? "🟡" : risk < 4.5 ? "🟡🔴" : "🔴");
 
 /** Nombre de canal de Koyrax: `🟢「DD-MM」name` (Discord pone en minúscula los canales de texto) (DD-MM del drop en UTC; sin fecha, solo el punto y el nombre). */
 export function koyraxChannelName(name: string, risk: number, dropIso: string | null): string {

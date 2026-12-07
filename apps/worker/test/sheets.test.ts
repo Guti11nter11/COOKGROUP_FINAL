@@ -174,8 +174,8 @@ describe("fichas por artista en Discord", () => {
     const body = discordCalls("POST", /\/channels\/NEW\d+\/messages/).map((c) => c.body.content).join("\n");
     expect(body).toContain("· Estadio (70,000)");
     expect(body).toContain("🇪🇸 **SPAIN:** **€45** – **€250**");
-    expect(body).toContain("**Estimated resale:** ×1.5–×2.5 face value\n");
-    expect(body).toMatch(/^# <a:Koyrax11:1400819770852642917> Artista Uno — Tour 2027 ⭐⭐⭐/m);
+    expect(body).toContain("**Estimated Resale:** ×1.5–×2.5 face value\n");
+    expect(body).toMatch(/^# Artista Uno — Tour 2027 ⭐⭐⭐/m);
   });
 
   it("con imagen de precios, el mensaje de precios se publica con la imagen adjunta", async () => {

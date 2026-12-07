@@ -68,15 +68,27 @@
     {
       "match": "verizon",
       "how": "Verizon customers: Verizon Access in the My Verizon app (first come first served; max 4 tickets unless the artist sets fewer)",
-      "url": "https://www.verizon.com/my-access-rewards/"
+      "url": "https://www.verizon.com/my-access-rewards/",
+      "apps": {
+        "ios": "https://apps.apple.com/us/app/my-verizon/id416023011",
+        "android": "https://play.google.com/store/search?q=My%20Verizon&c=apps"
+      }
     },
     {
       "match": "t-?mobile|magenta status|t-life",
-      "how": "T-Mobile customers (US): presale in the T-Life app"
+      "how": "T-Mobile customers (US): presale in the T-Life app",
+      "apps": {
+        "ios": "https://apps.apple.com/us/app/t-life/id1111876388",
+        "android": "https://play.google.com/store/search?q=T-Life%20T-Mobile&c=apps"
+      }
     },
     {
       "match": "sirius ?xm",
-      "how": "SiriusXM subscribers: the code is in the SXM app"
+      "how": "SiriusXM subscribers: the code is in the SXM app",
+      "apps": {
+        "ios": "https://apps.apple.com/us/app/siriusxm-music-sports-news/id317951436",
+        "android": "https://play.google.com/store/search?q=SiriusXM&c=apps"
+      }
     },
     {
       "match": "mastercard|priceless",
@@ -95,12 +107,20 @@
     {
       "match": "\\bo2\\b|priority",
       "how": "O2 customers (UK): the presale is in the O2 Priority app",
-      "url": "https://priority.o2.co.uk/"
+      "url": "https://priority.o2.co.uk/",
+      "apps": {
+        "ios": "https://apps.apple.com/gb/app/priority-rewards-tickets/id443900190",
+        "android": "https://play.google.com/store/search?q=O2%20Priority&c=apps"
+      }
     },
     {
       "match": "vodafone|veryme",
       "how": "Vodafone customers: code in the VeryMe Rewards app (UK)",
-      "url": "https://www.vodafone.co.uk/veryme"
+      "url": "https://www.vodafone.co.uk/veryme",
+      "apps": {
+        "ios": "https://apps.apple.com/gb/app/my-vodafone-uk/id370901726",
+        "android": "https://play.google.com/store/search?q=My%20Vodafone%20UK&c=apps"
+      }
     },
     {
       "match": "\\bmojo\\b",
@@ -205,7 +225,11 @@
     },
     {
       "match": "amazon music",
-      "how": "Amazon Music: access from the app for the artist's listeners"
+      "how": "Amazon Music: access from the app for the artist's listeners",
+      "apps": {
+        "ios": "https://apps.apple.com/us/app/amazon-music-songs-podcasts/id510855668",
+        "android": "https://play.google.com/store/search?q=Amazon%20Music&c=apps"
+      }
     },
     {
       "match": "bandsintown",
@@ -229,7 +253,11 @@
     {
       "match": "dice",
       "how": "DICE app: follow the artist",
-      "url": "https://dice.fm/"
+      "url": "https://dice.fm/",
+      "apps": {
+        "ios": "https://apps.apple.com/gb/app/dice-live-shows/id898358948",
+        "android": "https://play.google.com/store/search?q=DICE%20live%20shows&c=apps"
+      }
     },
     {
       "match": "santander",
@@ -270,7 +298,11 @@
     },
     {
       "match": "three ?\\+|^three presale|from three",
-      "how": "Three customers (UK): the presale is in the Three+ app"
+      "how": "Three customers (UK): the presale is in the Three+ app",
+      "apps": {
+        "ios": "https://apps.apple.com/gb/app/three/id1581134796",
+        "android": "https://play.google.com/store/search?q=Three%2B%20app&c=apps"
+      }
     },
     {
       "match": "hsbc",

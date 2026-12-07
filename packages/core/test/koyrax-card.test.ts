@@ -51,8 +51,8 @@ describe("Koyrax ticket card", () => {
   it("drop and channel name 🟢「DD-MM」Name", () => {
     const d = ticketDrop("U2", shows, NOW, extras);
     expect(d).toEqual({ risk: 1, dropAt: "2026-11-13T09:00:00Z", isGeneral: true });
-    expect(koyraxChannelName("Bad Bunny", 2, d.dropAt)).toBe("🟢「13-11」bad-bunny");
-    expect(koyraxChannelName("Bad Bunny", 4, null)).toBe("🟡bad-bunny");
+    expect(koyraxChannelName("Bad Bunny", 2, d.dropAt)).toBe("🟢🟡「13-11」bad-bunny");
+    expect(koyraxChannelName("Bad Bunny", 4, null)).toBe("🟡🔴bad-bunny");
   });
   it("risk and multiplier", () => {
     expect(riskFromMultiplier(3, 4)).toBe(1);

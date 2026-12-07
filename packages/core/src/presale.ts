@@ -14,13 +14,19 @@ export function classifySaleLabel(label: string): { kind: SaleKind; orderRank: n
   return { kind, orderRank: RANKS[kind] };
 }
 
-const PROGRAMS = programs.programs.map((p) => ({ re: new RegExp(p.match, "i"), how: p.how, url: p.url ?? null, byCountry: (p as { urlByCountry?: Record<string, string> }).urlByCountry ?? {} }));
+const PROGRAMS = programs.programs.map((p) => ({
+  re: new RegExp(p.match, "i"),
+  how: p.how,
+  url: p.url ?? null,
+  byCountry: (p as { urlByCountry?: Record<string, string> }).urlByCountry ?? {},
+  apps: (p as { apps?: { ios: string; android: string } }).apps ?? null,
+}));
 
 /** Cómo entrar en un programa de preventa conocido (Mastercard, O2, MOJO, Live Nation…), con su web oficial. */
-export function presaleGuide(label: string, country?: string): { how: string; url: string | null } | null {
+export function presaleGuide(label: string, country?: string): { how: string; url: string | null; apps: { ios: string; android: string } | null } | null {
   const p = PROGRAMS.find((x) => x.re.test(label));
   if (!p) return null;
-  return { how: p.how, url: (country && p.byCountry[country]) || p.url };
+  return { how: p.how, url: (country && p.byCountry[country]) || p.url, apps: p.apps };
 }
 
 /** Programas de preventa que la prensa nombra ("preventa de Live Nation", "Visa", "O2"…). */
