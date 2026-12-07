@@ -30,3 +30,18 @@ describe("reventa", () => {
     expect(r.high).toBeGreaterThan(3);
   });
 });
+
+describe("modelo de reventa más diferenciado (07-12)", () => {
+  const base = { tier: 2, hot: false, dates: 4, countries: 1, observed: [], listings: 0 };
+  it("Latinoamérica baja la reventa salvo megaestrellas", () => {
+    const eu = estimateResale({ ...base, countryCodes: ["ES"] });
+    const mx = estimateResale({ ...base, countryCodes: ["MX", "CO"] });
+    expect(mx.high).toBeLessThan(eu.high);
+    expect(estimateResale({ ...base, tier: 3, hot: true, countryCodes: ["MX"] }).high).toBeGreaterThan(3);
+  });
+  it("un recinto pequeño para el artista sube el techo", () => {
+    const big = estimateResale({ ...base, capacities: [40000, 45000, 50000] });
+    const small = estimateResale({ ...base, capacities: [10000, 45000, 50000] });
+    expect(small.high).toBeGreaterThan(big.high);
+  });
+});

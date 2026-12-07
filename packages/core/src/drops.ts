@@ -3,7 +3,7 @@
  * lo rentable y la tarjeta de Koyrax. Funciones puras; el trabajo de Actions lee los feeds y el Worker
  * publica. Solo información: nada de compra automática, raffles con bots ni cuentas.
  */
-import { KOYRAX, koyraxCard, multiplier, riskFromMultiplier, type KoyraxEmbed } from "./brand";
+import { KOYRAX, koyraxCard, multiplier, riskDot, riskFromMultiplier, type KoyraxEmbed } from "./brand";
 
 export type Vertical = "sneakers" | "collectibles";
 
@@ -36,32 +36,40 @@ export interface Drop {
   source: string;
 }
 
-/** Colaboraciones que suelen revenderse por encima de 1,3× (riesgo bajo). */
-export const HYPE_COLLABS: { name: string; re: RegExp }[] = [
-  { name: "Travis Scott", re: /travis scott|cactus jack/i },
-  { name: "Off-White", re: /off-white|off white|virgil abloh/i },
-  { name: "Fragment", re: /\bfragment\b|hiroshi fujiwara/i },
-  { name: "Nigo", re: /\bnigo\b|human made/i },
-  { name: "Union", re: /\bunion (la|los angeles)\b|\bunion x\b|x union\b/i },
-  { name: "A Ma Maniére", re: /a ma mani[eè]re/i },
-  { name: "Supreme", re: /\bsupreme\b/i },
-  { name: "sacai", re: /\bsacai\b/i },
-  { name: "CPFM", re: /cactus plant flea market|\bcpfm\b/i },
-  { name: "Stüssy", re: /st[üu]ssy/i },
-  { name: "KAWS", re: /\bkaws\b/i },
-  { name: "Dior", re: /\bdior\b/i },
-  { name: "Louis Vuitton", re: /louis vuitton/i },
-  { name: "BAPE", re: /\bbape\b|a bathing ape/i },
-  { name: "Comme des Garçons", re: /comme des gar[çc]ons|\bcdg\b/i },
-  { name: "Corteiz", re: /corteiz/i },
-  { name: "Trophy Room", re: /trophy room/i },
-  { name: "Concepts", re: /\bconcepts\b/i },
-  { name: "JJJJound", re: /jjjjound/i },
-  { name: "Bad Bunny", re: /bad bunny/i },
-  { name: "Wales Bonner", re: /wales bonner/i },
+/**
+ * Colaboraciones y su riesgo sin datos de reventa (1 muy bueno … 5 malo; admite medios puntos). Valores del
+ * propietario (07-12): Off-White 2, BAPE 4.5.
+ */
+export const HYPE_COLLABS: { name: string; re: RegExp; risk: number }[] = [
+  { name: "Travis Scott", re: /travis scott|cactus jack/i, risk: 1.5 },
+  { name: "Dior", re: /\bdior\b/i, risk: 1.5 },
+  { name: "Louis Vuitton", re: /louis vuitton/i, risk: 1.5 },
+  { name: "Off-White", re: /off-white|off white|virgil abloh/i, risk: 2 },
+  { name: "Fragment", re: /\bfragment\b|hiroshi fujiwara/i, risk: 2 },
+  { name: "Union", re: /\bunion (la|los angeles)\b|\bunion x\b|x union\b/i, risk: 2 },
+  { name: "A Ma Maniére", re: /a ma mani[eè]re/i, risk: 2 },
+  { name: "CPFM", re: /cactus plant flea market|\bcpfm\b/i, risk: 2 },
+  { name: "Trophy Room", re: /trophy room/i, risk: 2 },
+  { name: "Nigo", re: /\bnigo\b|human made/i, risk: 2.5 },
+  { name: "Supreme", re: /\bsupreme\b/i, risk: 2.5 },
+  { name: "sacai", re: /\bsacai\b/i, risk: 2.5 },
+  { name: "KAWS", re: /\bkaws\b/i, risk: 2.5 },
+  { name: "Corteiz", re: /corteiz/i, risk: 2.5 },
+  { name: "Concepts", re: /\bconcepts\b/i, risk: 2.5 },
+  { name: "JJJJound", re: /jjjjound/i, risk: 2.5 },
+  { name: "Bad Bunny", re: /bad bunny/i, risk: 2.5 },
+  { name: "Stüssy", re: /st[üu]ssy/i, risk: 3 },
+  { name: "Comme des Garçons", re: /comme des gar[çc]ons|\bcdg\b/i, risk: 3 },
+  { name: "Wales Bonner", re: /wales bonner/i, risk: 3 },
+  { name: "BAPE", re: /\bbape\b|a bathing ape|baby milo/i, risk: 4.5 },
 ];
 
+/** Solo zapatillas (fuera ropa, figuras, juguetes o exposiciones): marca o modelo de calzado en el título. */
+export const SNEAKER_WORDS =
+  /\b(bape sta|sk8 sta|court sta|road sta|nike|jordan|air max|air force|dunk|sb\b|adidas|yeezy|samba|gazelle|campus|superstar|new balance|nb\s?\d|asics|gel-|salomon|puma|reebok|converse|vans|on running|hoka|mizuno|saucony|clarks|timberland|ugg|crocs|birkenstock|sneakers?|shoes?|footwear|kicks)\b/i;
+
 export const collabOf = (text: string) => HYPE_COLLABS.find((c) => c.re.test(text))?.name ?? null;
+const collabRisk = (name: string | null | undefined) => HYPE_COLLABS.find((c) => c.name === name)?.risk ?? null;
 
 /** Multiplicador de reventa sobre el precio oficial, si hay datos. */
 export function dropMultiplier(d: Pick<Drop, "retail" | "resale">): { low: number; high: number | null } | null {
@@ -74,14 +82,14 @@ export function dropMultiplier(d: Pick<Drop, "retail" | "resale">): { low: numbe
 export function dropRisk(d: Drop): number {
   const m = dropMultiplier(d);
   if (m) return riskFromMultiplier(m.low, m.high);
-  return d.collab ? 2 : 4;
+  return collabRisk(d.collab) ?? 4;
 }
 
 /** Solo drops rentables: reventa ≥ 1,3× o, sin datos aún, colaboración top. */
 export function isProfitable(d: Drop): boolean {
   const m = dropMultiplier(d);
   if (m) return m.low >= 1.3 || (m.high ?? 0) >= 1.6;
-  return d.vertical === "sneakers" ? !!d.collab : !!d.collab || COLLECTIBLE_HYPE.test(d.name);
+  return d.vertical === "sneakers" ? (collabRisk(d.collab) ?? 5) <= 2.5 : !!d.collab || COLLECTIBLE_HYPE.test(d.name);
 }
 
 /** Collectibles que se revenden bien por sí mismos (sin colaboración). */
@@ -196,6 +204,8 @@ export function sneakerFromEntry(e: FeedEntry, now: Date): Drop | null {
   if (/\band more\b|this week'?s releases|release dates\b|sneaker releases/i.test(e.title)) return null;
   // Exposiciones, tiendas, eventos o campañas: no son un producto a la venta.
   if (/\b(exhibition|exhibit|pop-?up|store opening|flagship|museum|campaign|lookbook|documentary|film|event)\b/i.test(e.title)) return null;
+  // Solo zapatillas: ropa, figuras o juguetes de una marca (p. ej. «Baby Milo Gets A Dr. Doom») fuera.
+  if (!SNEAKER_WORDS.test(`${e.title} ${e.categories.join(" ")}`)) return null;
   const published = Number.isNaN(Date.parse(e.pubDate)) ? now : new Date(e.pubDate);
   const { date, when } = dropDate(e.title, e.text, published);
   if (!date && !when) return null;
@@ -283,7 +293,7 @@ export function dropDayMonth(d: Pick<Drop, "date">): string | null {
 }
 
 /** Tarjeta de Koyrax de un drop: la de sneakers (fecha, SKU, Risk, Price, Resell, Best Sizes, StockX/GOAT) o la de collectibles. */
-export function renderDropCard(d: Drop): KoyraxEmbed {
+export function renderDropCard(d: Drop, channelId?: string | null): KoyraxEmbed {
   const b = KOYRAX.bullet;
   const risk = dropRisk(d);
   const m = dropMultiplier(d);
@@ -298,7 +308,7 @@ export function renderDropCard(d: Drop): KoyraxEmbed {
           "",
           ...(d.collab ? [`${b} **Collab:** ${d.collab}`] : []),
           `${b} **SKU:** ${d.sku ?? "TBA"}`,
-          `${b} **Risk:** ${risk} / 5`,
+          `${b} **Risk:** ${riskDot(risk)} ${risk} / 5`,
           `${b} **Price:** ${d.retail ? price(d.retail.amount, cur) : "TBA"}`,
           `${b} **Resell Price:** ${resell}${m ? ` (${multiplier(m.low, m.high)})` : ""}`,
           `${b} **Best Sizes:** ${d.bestSizes?.length ? d.bestSizes.join(", ") : "TBA"}`,
@@ -306,7 +316,7 @@ export function renderDropCard(d: Drop): KoyraxEmbed {
       : [
           `${KOYRAX.sale} **Date: ${day}**`,
           "",
-          `${b} **Risk:** ${risk} / 5`,
+          `${b} **Risk:** ${riskDot(risk)} ${risk} / 5`,
           `${b} **Retail:** ${d.retail ? price(d.retail.amount, cur) : "TBA"}`,
           `${b} **Resell:** ${resell}`,
           `${b} **Buy Limit:** ${d.buyLimit ?? "TBA"}`,
@@ -322,7 +332,7 @@ export function renderDropCard(d: Drop): KoyraxEmbed {
       links(resellLinks(d)),
       `-# Source: [article](${d.source})`,
     ],
-    { url: d.source, thumbnail: d.image },
+    { url: d.source, thumbnail: d.image, channelId },
   );
 }
 

@@ -28,7 +28,7 @@ describe("RSS de lanzamientos de sneakers", () => {
     const ts = sneakerFromEntry(entries[0]!, NOW)!;
     expect(ts).toMatchObject({ id: "sneakers:DM7866-202", name: 'Travis Scott x Air Jordan 1 Low OG "Velvet Brown"', date: "2026-12-12", sku: "DM7866-202", retail: { amount: 150, currency: "USD" }, collab: "Travis Scott" });
     expect(isProfitable(ts)).toBe(true);
-    expect(dropRisk(ts)).toBe(2);
+    expect(dropRisk(ts)).toBe(1.5);
     const lebron = sneakerFromEntry(entries[1]!, NOW)!;
     expect(lebron).toMatchObject({ date: "2026-12-18", sku: "IO8205-300", collab: null });
     expect(isProfitable(lebron)).toBe(false); // sin colaboración ni reventa ≥ 1,3×
@@ -81,7 +81,7 @@ describe("tarjeta de Koyrax", () => {
     const t = c.description;
     expect(t).toContain(`**Release Date: <t:${Date.parse("2026-12-12T15:00:00Z") / 1000}:D>**`);
     expect(t).toContain("**SKU:** DM7866-202");
-    expect(t).toContain("**Risk:** 1 / 5");
+    expect(t).toContain("**Risk:** 🟢 1 / 5");
     expect(t).toContain("**Price:** $150");
     expect(t).toContain("**Resell Price:** $300 - $450 (x2 - 3)");
     expect(t).toContain("**Best Sizes:** US 4-7, US 12+");
@@ -131,5 +131,20 @@ describe("no son drops", () => {
   it("exposiciones o títulos sin nombre de producto", () => {
     expect(sneakerFromEntry(e("The BAPE STA 25th Anniversary Exhibition Opens December 5"), NOW)).toBeNull();
     expect(sneakerFromEntry(e("Releasing December 6th"), NOW)).toBeNull();
+  });
+});
+
+describe("sneakers: solo zapatillas y riesgo por colaboración (07-12)", () => {
+  const e = (title: string, cats: string[] = []) => ({ title, link: "x", pubDate: "Sun, 30 Nov 2026 10:00:00 +0000", text: "", categories: cats, image: null });
+  it("«Baby Milo Gets A Dr. Doom» (figura de BAPE) no es una zapatilla", () => {
+    expect(sneakerFromEntry(e("BAPE Baby Milo Gets A Dr. Doom Releasing December 12"), NOW)).toBeNull();
+  });
+  it("BAPE es 4.5 (no rentable); Off-White 2 (rentable)", () => {
+    const bape = sneakerFromEntry(e("BAPE STA Low Releasing December 12"), NOW)!;
+    expect(dropRisk(bape)).toBe(4.5);
+    expect(isProfitable(bape)).toBe(false);
+    const ow = sneakerFromEntry(e("Off-White x Nike Air Force 1 Releasing December 20"), NOW)!;
+    expect(dropRisk(ow)).toBe(2);
+    expect(isProfitable(ow)).toBe(true);
   });
 });

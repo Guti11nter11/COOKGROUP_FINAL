@@ -128,7 +128,10 @@ export async function estimateAll(artists: EnrichTodo["artists"], now = new Date
       canSample = (await apifyAllowed(SAMPLE_COST_USD)).ok;
     }
     const hist = reuse ? (reuse.history ?? []).filter((h) => mentions(h.text, a.name)) : a.tier >= 2 ? await history(a.name).catch(() => []) : [];
-    const est = estimateResale({ tier: a.tier, hot: a.hot, dates: a.dates, countries: a.countries.length, observed, listings, marketsWithoutFace: markets.length - observed.length });
+    const est = estimateResale({
+      tier: a.tier, hot: a.hot, dates: a.dates, countries: a.countries.length, observed, listings, marketsWithoutFace: markets.length - observed.length,
+      countryCodes: a.countries, capacities: a.venues.map((v) => v.capacity ?? 0),
+    });
     out.push({ artistId: a.artistId, info: { ...est, ...(markets.length ? { markets } : {}), ...(hist.length ? { history: hist } : {}) } });
     console.log(`✓ ${a.name}: ×${est.low}–×${est.high} (${est.confidence}) · ${markets.length} mercados · ${hist.length} datos históricos`);
   }

@@ -13,8 +13,15 @@ beforeAll(() => {
   const ok = (data: unknown) => ({ statusCode: 200, data: JSON.stringify(data), responseOptions: { headers: { "content-type": "application/json" } } });
   const d = fetchMock.get("https://discord.com");
   d.intercept({ path: `/api/v10/guilds/${GUILD}/channels`, method: "GET" })
-    .reply(() => ok([{ id: "C_SNK", name: "releases-sneakers", type: 0, parent_id: null }]))
+    .reply(() => ok([{ id: "CAT_SNK", name: "👟 SNEAKERS", type: 4, parent_id: null }, { id: "C_SNK", name: "releases-sneakers", type: 0, parent_id: "CAT_SNK" }]))
     .persist();
+  d.intercept({ path: `/api/v10/guilds/${GUILD}/channels`, method: "POST" })
+    .reply((o) => (calls.push({ method: "CREATE", path: o.path, body: JSON.parse(String(o.body)) }), ok({ id: "C_ITEM" })))
+    .persist();
+  d.intercept({ path: `/api/v10/guilds/${GUILD}/roles`, method: "GET" })
+    .reply(() => ok([{ id: "R_SNK", name: "「​👟​」Sneakers" }]))
+    .persist();
+  d.intercept({ path: (p) => p.startsWith("/api/v10/channels/"), method: "DELETE" }).reply(() => ({ statusCode: 204, data: "" })).persist();
   for (const method of ["POST", "PATCH"]) {
     d.intercept({ path: (p) => p.startsWith("/api/v10/channels/"), method })
       .reply((o) => (calls.push({ method, path: o.path, body: JSON.parse(String(o.body)) }), ok({ id: `M${calls.length}` })))
@@ -30,20 +37,33 @@ const plain: Drop = { ...ts, id: "sneakers:IO8205-300", name: "Nike LeBron 24", 
 const past: Drop = { ...ts, id: "sneakers:OLD", date: "2026-11-20" };
 
 describe("drops de sneakers", () => {
-  it("publica solo lo rentable y por llegar; sin cambios no toca Discord; con cambios edita la tarjeta", async () => {
+  it("solo lo rentable y por llegar: canal propio «🟢🟡「12-12」…» con la tarjeta, y en releases con mención al rol; luego edita en su sitio", async () => {
     const r = await ingestDrops(env, { vertical: "sneakers", items: [ts, plain, past] }, NOW);
-    expect(r).toMatchObject({ kept: 1, posted: 1, skipped: 2 });
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.path).toBe("/api/v10/channels/C_SNK/messages");
-    expect(calls[0]!.body.embeds[0]).toMatchObject({ color: 0x0d85c9, footer: { text: "Koyrax Community" } });
-    expect(calls[0]!.body.embeds[0].description).toContain("**SKU:** DM7866-202");
+    expect(r).toMatchObject({ kept: 1, posted: 2, skipped: 2 });
+    const created = calls.filter((c) => c.method === "CREATE");
+    expect(created).toHaveLength(1);
+    expect(created[0]!.body).toMatchObject({ name: "🟢🟡「12-12」travis-scott-x-air-jordan-1-low", parent_id: "CAT_SNK" });
+    const posts = calls.filter((c) => c.method === "POST");
+    expect(posts.map((p) => p.path)).toEqual(["/api/v10/channels/C_ITEM/messages", "/api/v10/channels/C_SNK/messages"]);
+    expect(posts[0]!.body.embeds[0].description).toContain("<#C_ITEM>");
+    expect(posts[0]!.body.embeds[0].description).toContain("**SKU:** DM7866-202");
+    expect(posts[1]!.body.content).toBe("<@&R_SNK>");
+    expect(posts[1]!.body.embeds[0]).toMatchObject({ color: 0x0d85c9, footer: { text: "Koyrax Community" } });
 
+    calls.length = 0;
     await ingestDrops(env, { vertical: "sneakers", items: [ts] }, NOW);
-    expect(calls).toHaveLength(1);
+    expect(calls).toEqual([]);
 
     await ingestDrops(env, { vertical: "sneakers", items: [{ ...ts, resale: { low: 300, high: 400, source: "StockX" } }] }, NOW);
-    expect(calls).toHaveLength(2);
-    expect(calls[1]!.method).toBe("PATCH");
+    expect(calls.map((c) => c.method)).toEqual(["PATCH", "PATCH"]);
     expect(calls[1]!.body.embeds[0].description).toContain("**Resell Price:** $300 - $400 (x2 - 2.7)");
+  });
+
+  it("retira la tarjeta de un drop que ya no es rentable (BAPE)", async () => {
+    const bape: Drop = { ...ts, id: "sneakers:bape", name: "BAPE Baby Milo", sku: null, collab: "BAPE" };
+    await env.DB.prepare("INSERT INTO drop_item (id, vertical, json, hash, channel_id, message_id, updated_at) VALUES ('sneakers:bape', 'sneakers', ?, 'h', 'C_SNK', 'M_OLD', 'x')").bind(JSON.stringify(bape)).run();
+    const r = await ingestDrops(env, { vertical: "sneakers", items: [] }, NOW);
+    expect(r.removed).toBe(1);
+    expect(await env.DB.prepare("SELECT COUNT(*) n FROM drop_item").first()).toEqual({ n: 0 });
   });
 });

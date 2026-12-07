@@ -18,7 +18,7 @@ export interface EnrichTodo {
     /** Ciudad y día de cada fecha (para asociar enlaces de registro). */
     when: { city: string; localDate: string }[];
     countries: string[];
-    venues: { tmId: string; name: string; country: string }[];
+    venues: { tmId: string; name: string; country: string; capacity?: number | null }[];
     hot: boolean;
     firstSale: string | null;
     /** Última estimación de reventa guardada (para no volver a muestrear el mercado cada vez). */

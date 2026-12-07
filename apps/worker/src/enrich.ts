@@ -69,6 +69,10 @@ export async function enrichTodo(env: Env, now: Date): Promise<EnrichTodo> {
     for (const w of show.sales) if (w.startsAt && (!a.firstSale || w.startsAt < a.firstSale)) a.firstSale = w.startsAt;
     artists.set(artistId, a);
   }
+  // Aforo conocido de cada recinto (para el modelo de reventa: un recinto pequeño revende más).
+  const { results: caps } = await env.DB.prepare("SELECT tm_venue_id AS tm_id, capacity FROM venue_info WHERE capacity IS NOT NULL").all<{ tm_id: string; capacity: number }>();
+  const capOf = new Map(caps.map((c) => [c.tm_id, c.capacity]));
+  for (const a of artists.values()) for (const v of a.venues) v.capacity = capOf.get(v.tmId) ?? null;
   const { results: rs } = await env.DB.prepare("SELECT artist_id, json, updated_at FROM artist_resale").all<{ artist_id: string; json: string; updated_at: string }>();
   const { results: pr } = await env.DB.prepare("SELECT source_id, min, max, currency, zones_json FROM show_price").all<{
     source_id: string;

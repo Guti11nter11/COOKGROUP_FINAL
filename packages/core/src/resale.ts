@@ -41,7 +41,14 @@ export interface DemandSignals {
   listings: number;
   /** Fechas con mercado leído aunque falte el precio oficial para comparar. */
   marketsWithoutFace?: number;
+  /** Países de las fechas (códigos ISO). */
+  countryCodes?: string[];
+  /** Aforo de cada recinto conocido. */
+  capacities?: number[];
 }
+
+/** Latinoamérica: la reventa suele ser baja salvo megaestrellas (decisión del propietario, 07-12). */
+const LATAM = new Set("MX CO BR AR CL PE UY EC CR PA GT PR DO VE BO PY SV HN NI".split(" "));
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -71,7 +78,8 @@ function estimateCore(s: DemandSignals): Pick<ResaleInfo, "low" | "high" | "conf
       basis: `Mercado real: ${s.listings} anuncios en ${s.observed.length} ${s.observed.length === 1 ? "fecha" : "fechas"} comparados con el precio oficial (son precios pedidos, no ventas)`,
     };
   }
-  let [low, high] = s.tier >= 3 ? [1.6, 2.8] : s.tier === 2 ? [1.3, 2.0] : [1.1, 1.6];
+  // Rangos más separados por nivel para que se note la diferencia entre artistas (07-12).
+  let [low, high] = s.tier >= 3 ? [1.7, 3.0] : s.tier === 2 ? [1.25, 2.0] : [1.0, 1.4];
   const why: string[] = [s.tier >= 3 ? "artista ⭐⭐⭐" : s.tier === 2 ? "artista ⭐⭐" : "artista ⭐"];
   if (s.hot) {
     low *= 1.25;
@@ -86,6 +94,22 @@ function estimateCore(s: DemandSignals): Pick<ResaleInfo, "low" | "high" | "conf
     low *= 1.1;
     high *= 1.15;
     why.push(`solo ${s.dates} ${s.dates === 1 ? "fecha" : "fechas"}`);
+  }
+  const cc = s.countryCodes ?? [];
+  const latam = cc.length ? cc.filter((c) => LATAM.has(c)).length / cc.length : 0;
+  if (latam >= 0.5 && !(s.tier >= 3 && s.hot)) {
+    low = Math.max(1, low * 0.8);
+    high *= 0.75;
+    why.push("sobre todo Latinoamérica (poca reventa)");
+  }
+  const caps = (s.capacities ?? []).filter((c) => c > 0).sort((a, b) => a - b);
+  if (caps.length >= 2 && caps[0]! < 0.4 * caps[Math.floor(caps.length / 2)]!) {
+    high *= 1.25;
+    why.push(`recinto pequeño para el artista (${caps[0]})`);
+  } else if (caps.length && caps[Math.floor(caps.length / 2)]! < 5000 && s.tier >= 2) {
+    low *= 1.1;
+    high *= 1.2;
+    why.push("salas pequeñas");
   }
   const basis = s.marketsWithoutFace
     ? `Modelo Koyrax (${why.join(", ")}); hay ${s.listings} anuncios de reventa abajo, pero falta el precio oficial para calcular el multiplicador real`
