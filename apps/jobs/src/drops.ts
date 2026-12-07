@@ -56,5 +56,6 @@ for (const vertical of Object.keys(FEEDS) as Vertical[]) {
   }
   const keep = mergeDrops(drops).filter((d) => isUpcoming(d, now) && isProfitable(d));
   console.log(`${vertical}: ${keep.length} drops rentables por llegar${keep.length ? ` (${keep.map((d) => d.name).slice(0, 8).join(" · ")})` : ""}`);
-  if (keep.length) console.log(JSON.stringify(await gira(`/enrich/drops`, { vertical, items: keep })));
+  // Siempre: aunque no haya nada nuevo, el Worker archiva los pasados y retira lo que ya no cumple.
+  console.log(JSON.stringify(await gira(`/enrich/drops`, { vertical, items: keep })));
 }
