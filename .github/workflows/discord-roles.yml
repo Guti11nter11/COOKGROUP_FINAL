@@ -1,0 +1,45 @@
+name: Roles y permisos del bot (solo lectura)
+
+# Solo nombres: roles de cada servidor (los ve cualquier miembro), canales cuyo nombre empieza por 📢 y
+# los permisos del bot. Ningún mensaje ni contenido de canales.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/magical-franklin-u415fe]
+    paths: [.github/workflows/discord-roles.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  roles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Listar
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          H = {"Authorization": f"Bot {os.environ['DISCORD_BOT_TOKEN']}", "User-Agent": "Koyrax (roles, read-only)"}
+          get = lambda p: json.load(urllib.request.urlopen(urllib.request.Request("https://discord.com/api/v10" + p, headers=H), timeout=30))
+          me = get("/users/@me")
+          NAMES = {3: "ADMIN", 4: "MANAGE_CHANNELS", 28: "MANAGE_ROLES", 17: "MENTION_EVERYONE", 11: "SEND", 13: "MANAGE_MESSAGES", 14: "EMBED", 10: "VIEW"}
+          for g in get("/users/@me/guilds"):
+              gid = g["id"]
+              roles = get(f"/guilds/{gid}/roles")
+              member = get(f"/guilds/{gid}/members/{me['id']}")
+              perms = 0
+              for r in roles:
+                  if r["id"] in member["roles"] or r["id"] == gid: perms |= int(r["permissions"])
+              info = get(f"/guilds/{gid}?with_counts=true")
+              print(f"== {g['name']} ({gid}) miembros≈{info.get('approximate_member_count')} · bot: {' '.join(n for b, n in NAMES.items() if perms >> b & 1)}")
+              top = max((r["position"] for r in roles if r["id"] in member["roles"]), default=0)
+              for r in sorted(roles, key=lambda r: -r["position"]):
+                  print(f"   rol {r['name']} · id {r['id']} · mencionable={r['mentionable']} · {'por debajo del bot' if r['position'] < top else 'por encima del bot'}")
+              for c in get(f"/guilds/{gid}/channels"):
+                  if c["name"].startswith("📢") or "bump" in c["name"]:
+                      print(f"   canal {c['name']} · id {c['id']} · tipo {c['type']}")
+          PY
