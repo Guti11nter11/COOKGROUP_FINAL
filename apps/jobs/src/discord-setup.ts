@@ -21,18 +21,34 @@ for (const op of ops) {
     await discord(token, "PATCH", `/channels/${op.id}`, { name: op.name, ...(op.topic ? { topic: op.topic } : {}) });
     if (before?.type === 4) categoryIds.set(op.name, op.id);
     console.log(`~ ${before?.name ?? op.id} → ${op.name}`);
+  } else if (op.op === "delete") {
+    await discord(token, "DELETE", `/channels/${op.id}`);
+    console.log(`- ${op.name}`);
   } else if (op.op === "create_category") {
     const c = await discord<{ id: string }>(token, "POST", `/guilds/${guild}/channels`, { name: op.name, type: 4, position: position++ });
     categoryIds.set(op.name, c.id);
     console.log(`+ categoría ${op.name}`);
   } else {
     const parent_id = categoryIds.get(op.parent);
-    await discord(token, "POST", `/guilds/${guild}/channels`, { name: op.name, type: op.type, parent_id, topic: op.topic });
+    // Canal privado: nadie lo ve salvo el propietario (y el bot, que es administrador).
+    const permission_overwrites = op.private ? [{ id: guild, type: 0, deny: String(1 << 10) }] : undefined;
+    await discord(token, "POST", `/guilds/${guild}/channels`, { name: op.name, type: op.type, parent_id, topic: op.topic, permission_overwrites });
     console.log(`+ #${op.name} (${op.parent})`);
   }
   await sleep(1000);
 }
 console.log(ops.length ? "Listo." : "0 cambios: el servidor ya tiene la estructura completa.");
+
+// Roles de Koyrax (los mismos que en el servidor de la comunidad) para que las menciones se vean igual.
+const KOYRAX_ROLES = ["「🎟️」Tickets EU", "「🎫」Tickets USA", "「🎫」Tickets ASIA", "「⚽」Tickets Football", "「👟」Sneakers", "「🎮」Lucky Collectibles"];
+const norm = (x: string) => x.normalize("NFKC").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+const roles = await discord<{ name: string }[]>(token, "GET", `/guilds/${guild}/roles`);
+for (const name of KOYRAX_ROLES) {
+  if (roles.some((r) => norm(r.name) === norm(name))) continue;
+  await discord(token, "POST", `/guilds/${guild}/roles`, { name, mentionable: false });
+  console.log(`+ rol ${name}`);
+  await sleep(1000);
+}
 
 // Comandos (/proximas, /gira, /seguir, /dejar): registro idempotente en el servidor.
 const appId = process.env.DISCORD_APPLICATION_ID;

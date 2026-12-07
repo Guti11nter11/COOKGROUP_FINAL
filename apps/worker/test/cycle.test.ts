@@ -19,12 +19,12 @@ const CHANNELS = [
   { id: "C_PRE", name: "preventas", type: 0, parent_id: "X" },
 ];
 
-function tmEvent(id: string, attraction: string, venue: string, country: string, localDate: string, name = `Show ${id}`) {
+function tmEvent(id: string, attraction: string, venue: string, country: string, localDate: string, name = `Show ${id}`, saleAt = "2026-11-20T09:00:00Z") {
   return {
     id,
     name,
     url: `https://www.ticketmaster.es/event/${id}`,
-    sales: { public: { startDateTime: "2026-11-20T09:00:00Z" } },
+    sales: { public: { startDateTime: saleAt } },
     dates: { start: { localDate, dateTime: `${localDate}T19:00:00Z` }, status: { code: "onsale" } },
     _embedded: {
       venues: [{ id: venue, name: `Venue ${venue}`, timezone: "Europe/Madrid", city: { name: "Madrid" }, country: { countryCode: country } }],
@@ -37,6 +37,13 @@ const page = (events: unknown[], totalPages = 1, number = 0) => ({
   page: { size: 100, totalElements: events.length, totalPages, number },
 });
 
+// Artista Dos con su fecha de Londres ya a la venta: una fecha nueva en Reino Unido es «extra» y se publica.
+const ON_SALE = [
+  tmEvent("E1", "K1", "V1", "ES", "2027-05-10"),
+  tmEvent("E2", "K1", "V2", "ES", "2027-05-12"),
+  tmEvent("E3", "K2", "V3", "GB", "2027-06-01", "Show E3", "2026-11-01T09:00:00Z"),
+];
+const EXTRA = tmEvent("E4", "K2", "V9", "GB", "2027-06-02");
 const BASE_EVENTS = [
   tmEvent("E1", "K1", "V1", "ES", "2027-05-10"),
   tmEvent("E2", "K1", "V2", "ES", "2027-05-12"),
@@ -159,9 +166,9 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     mockTicketmaster(page([...BASE_EVENTS, tmEvent("E4", "K2", "V9", "ES", "2027-07-01")]));
     await cycleAndDrain(LATER);
     expect(await count("SELECT COUNT(*) n FROM alert WHERE kind = 'new_event'")).toBe(1);
-    expect(notices().map((p) => p.path)).toEqual(["/api/v10/channels/C_NUEVAS/messages"]);
-    expect(JSON.stringify(notices()[0]!.body)).toContain("Artista Dos");
-    expect(JSON.stringify(notices()[0]!.body)).toMatch(/<#NEW\d+>/);
+    // Gira nueva: ya no se publica aviso (sale en Daily Release, Weekly y su canal).
+    expect(notices()).toEqual([]);
+    expect(await count("SELECT COUNT(*) n FROM delivery WHERE last_error LIKE 'no se publica%'")).toBe(1);
   });
 
   it("2b. fecha nueva de un artista que ya tiene fechas en el país → #fechas-extra", async () => {
@@ -170,7 +177,20 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     await cycleAndDrain();
     mockTicketmaster(page([...BASE_EVENTS, tmEvent("E5", "K1", "V1", "ES", "2027-05-11")]));
     await cycleAndDrain(LATER);
+    // Las otras fechas aún no han salido a la venta: no es una «extra» de una gira ya lanzada.
+    expect(await count("SELECT COUNT(*) n FROM alert WHERE kind = 'extra_date'")).toBe(1);
+    expect(notices()).toEqual([]);
+  });
+
+  it("2b'. fecha extra de una gira que ya salió a la venta → #extra-dates", async () => {
+    mockTicketmaster(page(ON_SALE));
+    mockDiscord();
+    await cycleAndDrain();
+    mockTicketmaster(page([...ON_SALE, EXTRA]));
+    await cycleAndDrain(LATER);
     expect(notices().map((p) => p.path)).toEqual(["/api/v10/channels/C_EXTRA/messages"]);
+    expect(JSON.stringify(notices()[0]!.body)).toContain("Artista Dos");
+    expect(JSON.stringify(notices()[0]!.body)).toMatch(/<#NEW\d+>/);
   });
 
   it("2c. varias fechas nuevas del mismo anuncio → UN aviso agrupado con todas", async () => {
@@ -179,13 +199,13 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     await cycleAndDrain();
     mockTicketmaster(page([...BASE_EVENTS, tmEvent("E8", "K2", "V9", "ES", "2027-07-01"), tmEvent("E9", "K2", "V9", "ES", "2027-07-02")]));
     await cycleAndDrain(LATER);
-    expect(notices().map((p) => p.path)).toEqual(["/api/v10/channels/C_NUEVAS/messages"]);
-    expect(JSON.stringify(notices()[0]!.body)).toContain("2 new dates");
+    expect(await count("SELECT COUNT(*) n FROM alert WHERE kind = 'new_event'")).toBe(2);
+    expect(notices()).toEqual([]);
   });
 
   it("3. repetir el mismo ciclo no duplica avisos ni mensajes", async () => {
-    const events = [...BASE_EVENTS, tmEvent("E4", "K2", "V9", "ES", "2027-07-01")];
-    mockTicketmaster(page(BASE_EVENTS));
+    const events = [...ON_SALE, EXTRA];
+    mockTicketmaster(page(ON_SALE));
     mockDiscord();
     await cycleAndDrain();
     mockTicketmaster(page(events), 200, 2);
@@ -248,10 +268,10 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
   });
 
   it("7. un 429 de Discord deja el aviso pendiente y el ciclo siguiente lo envía una sola vez", async () => {
-    mockTicketmaster(page(BASE_EVENTS));
+    mockTicketmaster(page(ON_SALE));
     mockDiscord(429);
     await cycleAndDrain();
-    mockTicketmaster(page([...BASE_EVENTS, tmEvent("E4", "K2", "V9", "ES", "2027-07-01")]));
+    mockTicketmaster(page([...ON_SALE, EXTRA]));
     await cycleAndDrain(LATER);
     expect(await env.DB.prepare("SELECT status, attempts FROM delivery").first()).toEqual({ status: "pending", attempts: 0 });
     mockDiscord(200);
@@ -315,9 +335,9 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
   });
 
   it("11. dos publicaciones simultáneas: un solo canal por artista y un solo aviso", async () => {
-    mockTicketmaster(page(BASE_EVENTS));
+    mockTicketmaster(page(ON_SALE));
     await cycleAndDrain();
-    mockTicketmaster(page([...BASE_EVENTS, tmEvent("E4", "K2", "V9", "ES", "2027-07-01")]));
+    mockTicketmaster(page([...ON_SALE, EXTRA]));
     await cycleAndDrain(LATER, false);
     const [a, b] = await Promise.all([publishSheets(env, LATER), publishSheets(env, LATER)]);
     expect(a.notices + b.notices).toBe(1);
@@ -334,7 +354,7 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
     ).run();
     mockTicketmaster(page([...BASE_EVENTS, tmEvent("E4", "K2", "V9", "ES", "2027-07-01")]));
     await cycleAndDrain(LATER);
-    expect(notices().map((p) => p.path)).toEqual(["/api/v10/channels/C_NUEVAS/messages"]);
+    expect(await count("SELECT COUNT(*) n FROM alert WHERE kind = 'new_event'")).toBe(1);
   });
 
   it("13. un paquete VIP visto antes no oculta la fecha real", async () => {
@@ -347,7 +367,7 @@ describe("ciclo de Ticketmaster → D1 → Discord", () => {
       page([...BASE_EVENTS, tmEvent("E4vip", "K2", "V9", "ES", "2027-07-01", "Show E4 | VIP Packages"), tmEvent("E4", "K2", "V9", "ES", "2027-07-01")]),
     );
     await cycleAndDrain(new Date("2026-11-08T13:20:00Z"));
-    expect(notices().map((p) => p.path)).toEqual(["/api/v10/channels/C_NUEVAS/messages"]);
+    expect(await count("SELECT COUNT(*) n FROM alert WHERE kind = 'new_event'")).toBe(1);
   });
 
   it("14. con DELIVERY_PAUSED=1 no se publica nada en Discord", async () => {

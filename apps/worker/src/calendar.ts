@@ -2,6 +2,7 @@ import { attachExtraSales } from "./livenation";
 import {
   formatHHmm,
   localDateIn,
+  regionSql,
   MADRID,
   remindersDue,
   renderDigest,
@@ -26,24 +27,29 @@ import { Guild } from "./sheets";
 export async function loadSlots(env: Env, now: Date): Promise<SaleSlot[]> {
   const { results } = await env.DB.prepare(
     `SELECT s.artist_id, a.name, h.channel_id, s.snapshot_json, COALESCE(f.tier, 1) AS tier FROM show s
-       JOIN sheet h ON h.artist_id = s.artist_id AND h.status = 'active' JOIN artist a ON a.id = s.artist_id
+       JOIN sheet h ON h.artist_id = s.artist_id AND h.status = 'active'
+         AND (h.region = ${regionSql("s.country")} OR (SELECT COUNT(*) FROM sheet h2 WHERE h2.artist_id = s.artist_id AND h2.status = 'active') = 1)
+       JOIN artist a ON a.id = s.artist_id
        LEFT JOIN follow f ON f.artist_id = s.artist_id
       WHERE s.local_date >= ? AND s.is_package = 0`,
   )
     .bind(localDateIn(now, MADRID))
     .all<{ artist_id: string; name: string; channel_id: string; snapshot_json: string; tier: number }>();
-  const byArtist = new Map<string, { name: string; channel: string; tier: number; shows: Show[] }>();
+  const byArtist = new Map<string, { id: string; name: string; channel: string; tier: number; shows: Show[] }>();
   for (const r of results) {
-    const e = byArtist.get(r.artist_id) ?? { name: r.name, channel: r.channel_id, tier: r.tier, shows: [] };
+    // Una entrada por artista y canal (Europa y EE. UU./Asia tienen canal propio).
+    const key = `${r.artist_id}|${r.channel_id}`;
+    const e = byArtist.get(key) ?? { id: r.artist_id, name: r.name, channel: r.channel_id, tier: r.tier, shows: [] };
     e.shows.push(JSON.parse(r.snapshot_json) as Show);
-    byArtist.set(r.artist_id, e);
+    byArtist.set(key, e);
   }
   const slots = new Map<string, SaleSlot>();
-  for (const [artistId, e] of byArtist) {
+  for (const e of byArtist.values()) {
+    const artistId = e.id;
     for (const s of sheetShows(e.name, await attachExtraSales(env, e.shows), e.tier)) {
       for (const w of actionableSales(s, now)) {
         if (!w.startsAt) continue;
-        const k = `${artistId}|${w.label.toLowerCase()}|${w.startsAt}`;
+        const k = `${artistId}|${e.channel}|${w.label.toLowerCase()}|${w.startsAt}`;
         const slot = slots.get(k) ?? { artistId, artist: e.name, channelId: e.channel, label: w.kind === "general" ? "General Sale" : w.label, startsAt: w.startsAt, dates: [] };
         if (!slot.dates.some((d) => d.url === s.url)) slot.dates.push({ city: s.venue.city, country: s.venue.country, localDate: s.localDate, url: s.url });
         slots.set(k, slot);
@@ -149,13 +155,19 @@ export async function runCalendar(env: Env, now: Date): Promise<{ reminders: num
   if (hhmm >= "22:01" && hhmm < "22:16" && !(await env.DB.prepare("SELECT 1 AS x FROM setting WHERE key LIKE ? LIMIT 1").bind(`digest|${day}|%`).first())) {
     const ch = await guild.byName("daily-release");
     if (ch) {
-      let ok = true;
-      for (const m of renderDigest(slots, now)) ok = ok && !!(await post(env, ch.id, m, false));
       const tomorrow = tomorrowIn(now);
-      const ids = [...new Set(slots.filter((x) => localDateIn(new Date(x.startsAt), MADRID) === tomorrow && Date.parse(x.startsAt) > now.getTime()).map((x) => x.artistId))];
+      const due = slots.filter((x) => localDateIn(new Date(x.startsAt), MADRID) === tomorrow && Date.parse(x.startsAt) > now.getTime());
+      // Mención a los roles de tickets de las regiones que venden mañana (decisión del propietario, 07-12).
+      const mention = due.length ? await guild.roleMentions(due.flatMap((x) => x.dates.map((d) => d.country))) : "";
+      let ok = true;
+      const msgs = renderDigest(slots, now);
+      for (let i = 0; i < msgs.length; i++) {
+        const content = i === 0 && mention ? `${mention}\n${msgs[i]}` : msgs[i]!;
+        ok = ok && (await discordFetch(env, "POST", `/channels/${ch.id}/messages`, { content, allowed_mentions: { parse: mention ? ["roles"] : [] }, flags: 4 })).ok;
+      }
       const cards: object[] = [];
-      for (const id of ids) {
-        const row = await env.DB.prepare("SELECT card_json FROM sheet WHERE artist_id = ? AND status = 'active'").bind(id).first<{ card_json: string | null }>();
+      for (const channelId of new Set(due.map((x) => x.channelId).filter((c): c is string => !!c))) {
+        const row = await env.DB.prepare("SELECT card_json FROM sheet WHERE channel_id = ? AND status = 'active'").bind(channelId).first<{ card_json: string | null }>();
         if (row?.card_json) cards.push(JSON.parse(row.card_json));
       }
       // Discord admite 10 tarjetas por mensaje.
@@ -185,42 +197,59 @@ export async function runCalendar(env: Env, now: Date): Promise<{ reminders: num
   return result;
 }
 
-/** Panel de salud en #estado: un mensaje fijo que se edita como mucho una vez por hora. */
+/**
+ * Panel de estado de Koyrax: un mensaje fijo en el canal 📢 (privado) del servidor de la comunidad,
+ * editado como mucho una vez por hora (decisión del propietario, 07-12: no en el servidor público).
+ */
+export const STATUS_CHANNEL = "1393605492722368693";
 export async function updateStatusPanel(env: Env, now: Date): Promise<boolean> {
   if (env.DELIVERY_PAUSED === "1") return false;
   const hourKey = now.toISOString().slice(0, 13);
   if ((await setting(env, "status_hour")) === hourKey) return false;
   const today = now.toISOString().slice(0, 10);
   const c = await env.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM follow) AS follows, (SELECT COUNT(*) FROM show WHERE local_date >= ?) AS shows,
-            (SELECT COUNT(*) FROM sheet WHERE status = 'active') AS sheets, (SELECT COUNT(*) FROM sheet WHERE status = 'archived') AS archived,
-            (SELECT COUNT(*) FROM news WHERE created_at >= ?) AS news24, (SELECT COUNT(*) FROM delivery WHERE status = 'pending') AS pending,
+    `SELECT (SELECT COUNT(*) FROM follow) AS follows, (SELECT COUNT(*) FROM follow WHERE tier >= 3) AS starred, (SELECT COUNT(*) FROM show WHERE local_date >= ?) AS shows,
+            (SELECT COUNT(*) FROM sheet WHERE status = 'active' AND region = 'eu') AS eu, (SELECT COUNT(*) FROM sheet WHERE status = 'active' AND region = 'us') AS us,
+            (SELECT COUNT(*) FROM sheet WHERE status = 'archived') AS archived, (SELECT COUNT(*) FROM delivery WHERE status = 'pending') AS pending,
+            (SELECT COUNT(*) FROM delivery WHERE status = 'sent' AND sent_at >= ?) AS sent24,
             (SELECT COALESCE(SUM(calls), 0) FROM quota_usage WHERE service = 'ticketmaster' AND day = ?) AS tm,
-            (SELECT COUNT(*) FROM push_sub) AS devices, (SELECT COUNT(*) FROM show_price) AS priced,
-            (SELECT COUNT(*) FROM venue_info WHERE capacity IS NOT NULL) AS venues`,
+            (SELECT COUNT(*) FROM show_price) AS priced, (SELECT COUNT(*) FROM venue_info WHERE capacity IS NOT NULL) AS venues,
+            (SELECT COUNT(*) FROM artist_resale) AS resale, (SELECT COUNT(*) FROM artist_signup) AS signups,
+            (SELECT COUNT(*) FROM drop_item WHERE vertical = 'sneakers' AND (drop_date IS NULL OR drop_date >= ?)) AS sneakers,
+            (SELECT COUNT(*) FROM drop_item WHERE vertical = 'collectibles' AND (drop_date IS NULL OR drop_date >= ?)) AS collectibles,
+            (SELECT COUNT(*) FROM job_run WHERE started_at >= ? AND ok = 0) AS failed24`,
   )
-    .bind(today, new Date(now.getTime() - 86_400_000).toISOString(), today)
+    .bind(today, new Date(now.getTime() - 86_400_000).toISOString(), today, today, today, new Date(now.getTime() - 86_400_000).toISOString())
     .first<Record<string, number>>();
   const last = await env.DB.prepare("SELECT started_at, ok FROM job_run ORDER BY id DESC LIMIT 1").first<{ started_at: string; ok: number | null }>();
   const ok = last?.ok === 1 && now.getTime() - Date.parse(last.started_at) < 15 * 60_000;
+  const slots = await loadSlots(env, now);
+  const tomorrow = tomorrowIn(now);
+  const inDays = (d: number) => slots.filter((x) => Date.parse(x.startsAt) > now.getTime() && Date.parse(x.startsAt) <= now.getTime() + d * 86_400_000);
+  const nextSale = slots.find((x) => Date.parse(x.startsAt) > now.getTime());
+  const err = await setting(env, "sheets_last_error");
+  const daily = await env.DB.prepare("SELECT key FROM setting WHERE key LIKE 'digest|%' ORDER BY key DESC LIMIT 1").first<{ key: string }>();
+  const weekly = await env.DB.prepare("SELECT key FROM setting WHERE key LIKE 'weekly|%' ORDER BY key DESC LIMIT 1").first<{ key: string }>();
+  const { results: jobs } = await env.DB.prepare("SELECT key FROM setting WHERE key LIKE 'dispatch|%'").all<{ key: string }>();
   const text = [
     `## ${ok ? "🟢" : "🟠"} Koyrax status`,
-    `Last cycle: <t:${Math.floor(Date.parse(last?.started_at ?? now.toISOString()) / 1000)}:R>${ok ? "" : " · check"}`,
-    `Seguidos: **${c?.follows ?? 0}** (sin tope: cada gira grande que sale se añade sola) · fechas futuras: **${c?.shows ?? 0}**`,
-    `Ticketmaster catalogue: Europe, Latin America and US/Canada, 11 times a day`,
-    `Canales de gira activos: **${c?.sheets ?? 0}** · archivados: ${c?.archived ?? 0}`,
-    `News (24 h): ${c?.news24 ?? 0} · pending alerts: ${c?.pending ?? 0}`,
-    `Ticketmaster today: ${c?.tm ?? 0} / 5,000 calls · dates with price: ${c?.priced ?? 0} · venues with capacity: ${c?.venues ?? 0}`,
-    `Devices with notifications: ${c?.devices ?? 0}`,
-    `-# Updated every hour`,
+    `**Radar:** last cycle <t:${Math.floor(Date.parse(last?.started_at ?? now.toISOString()) / 1000)}:R>${ok ? "" : " · ⚠️ check"} · failed cycles (24 h): ${c?.failed24 ?? 0}`,
+    `**Artists followed:** ${c?.follows ?? 0} (⭐⭐⭐ ${c?.starred ?? 0}) · future dates: ${c?.shows ?? 0}`,
+    `**Ticket channels:** 🎟️ EU ${c?.eu ?? 0} · 🎫 US-ASIA ${c?.us ?? 0} · archived ${c?.archived ?? 0}`,
+    `**Sales:** tomorrow ${slots.filter((x) => localDateIn(new Date(x.startsAt), MADRID) === tomorrow).length} · next 7 days ${inDays(7).length}${nextSale ? ` · next: **${nextSale.artist}** <t:${Math.floor(Date.parse(nextSale.startsAt) / 1000)}:R>` : ""}`,
+    `**Alerts:** sent (24 h) ${c?.sent24 ?? 0} · pending ${c?.pending ?? 0}`,
+    `**Data:** dates with price ${c?.priced ?? 0} · venues with capacity ${c?.venues ?? 0} · artists with resale ${c?.resale ?? 0} · sign-up links ${c?.signups ?? 0}`,
+    `**Drops:** 👟 sneakers ${c?.sneakers ?? 0} · 🎮 collectibles ${c?.collectibles ?? 0}`,
+    `**Posts:** last Daily ${daily ? daily.key.split("|")[1] : "—"} · last Weekly ${weekly ? weekly.key.split("|")[1] : "—"} · jobs launched today ${jobs.length}`,
+    `**Ticketmaster today:** ${c?.tm ?? 0} / 5,000 calls`,
+    ...(err ? [`**Last error:** \`${err.slice(0, 160)}\``] : []),
+    `-# Updated <t:${Math.floor(now.getTime() / 1000)}:R> · every hour`,
   ].join("\n");
-  const ch = await new Guild(env).byName("estado");
-  if (!ch) return false;
-  const id = await setting(env, "status_msg");
+  const id = await setting(env, "status_msg_koyrax");
   const body = { content: text, allowed_mentions: { parse: [] }, flags: 4 };
-  if (!(id && (await discordFetch(env, "PATCH", `/channels/${ch.id}/messages/${id}`, body)).ok)) {
-    const newId = await post(env, ch.id, text, true);
-    if (newId) await putSetting(env, "status_msg", newId);
+  if (!(id && (await discordFetch(env, "PATCH", `/channels/${STATUS_CHANNEL}/messages/${id}`, body)).ok)) {
+    const newId = await post(env, STATUS_CHANNEL, text, true);
+    if (newId) await putSetting(env, "status_msg_koyrax", newId);
   }
   await putSetting(env, "status_hour", hourKey);
   return true;
@@ -237,26 +266,3 @@ export async function calendarIcs(env: Env, now: Date): Promise<string> {
 }
 
 /** Publica una vez en #estado el enlace del calendario para suscribirse desde el iPhone. */
-export async function announceCalendar(env: Env, origin: string): Promise<void> {
-  if (env.DELIVERY_PAUSED === "1" || (await setting(env, "app_announced"))) return;
-  const ch = await new Guild(env).byName("estado");
-  if (!ch) return;
-  const url = `${origin.replace(/^https:/, "webcal:")}/calendar.ics?t=${await icsToken(env)}`;
-  const setup = `${origin}/app/?alta=${await setupToken(env)}`;
-  const id = await post(
-    env,
-    ch.id,
-    [
-      "📱 **Koyrax app for iPhone**",
-      `1. Open in Safari: ${setup}`,
-      "2. Tap *Register with Face ID* (only once; the session lasts a year).",
-      "3. Share → *Add to Home Screen*, open it from there and turn on notifications in Settings.",
-      "",
-      "📅 **Presale calendar** (updates itself every hour): open on the iPhone and tap *Subscribe*:",
-      url,
-      "-# Private links: do not share them.",
-    ].join("\n"),
-    true,
-  );
-  if (id) await putSetting(env, "app_announced", new Date().toISOString());
-}

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/magical-franklin-u415fe]
-    paths: [.github/workflows/discord-setup.yml, packages/core/src/discord.ts]
+    paths: [.github/workflows/discord-setup.yml, packages/core/src/discord.ts, apps/jobs/src/discord-setup.ts]
 
 permissions:
   contents: read

@@ -80,3 +80,10 @@ export function koyraxCard(name: string, lines: string[], opts: { channelId?: st
     ...(opts.thumbnail ? { thumbnail: { url: opts.thumbnail } } : {}),
   };
 }
+
+/** Región de una fecha: Europa (más UK/IE/TR) o el resto (EE. UU., Asia, Latinoamérica, Oceanía). */
+export type Region = "eu" | "us";
+export const EU_COUNTRIES = new Set("ES PT FR DE IT NL BE LU AT CH GB IE DK SE NO FI IS PL CZ SK HU RO BG GR HR SI RS TR EE LV LT MT CY UA BA ME MK AL".split(" "));
+export const regionOf = (country: string): Region => (EU_COUNTRIES.has(country) ? "eu" : "us");
+/** Lo mismo en SQL, para una columna de país. */
+export const regionSql = (col: string) => `(CASE WHEN ${col} IN (${[...EU_COUNTRIES].map((c) => `'${c}'`).join(",")}) THEN 'eu' ELSE 'us' END)`;

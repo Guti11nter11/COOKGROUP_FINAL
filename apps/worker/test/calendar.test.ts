@@ -30,6 +30,9 @@ beforeAll(() => {
     .reply((o) => (posts.push({ path: o.path, body: JSON.parse(String(o.body)) }), ok({ id: `M${posts.length}` })))
     .persist();
   d.intercept({ path: (p) => p.startsWith("/api/v10/channels/"), method: "PATCH" }).reply(() => ok({})).persist();
+  d.intercept({ path: `/api/v10/guilds/${GUILD}/roles`, method: "GET" })
+    .reply(() => ok([{ id: "R_EU", name: "「🎟️」Tickets EU" }, { id: "R_US", name: "「🎫」Tickets USA" }]))
+    .persist();
 });
 
 beforeEach(async () => {
@@ -81,7 +84,7 @@ describe("reloj de Koyrax", () => {
     expect(at("C_DAY")).toHaveLength(0);
     await runCalendar(env, new Date("2026-11-09T21:02:00Z")); // 22:02 Madrid
     const day = at("C_DAY");
-    expect(day[0]!.body.content).toContain("# 🌙 Daily Release · Tuesday 10 November");
+    expect(day[0]!.body.content).toMatch(/^<@&R_EU>\n# 🌙 Daily Release · Tuesday 10 November/);
     expect(day[0]!.body.content).toContain("`10:00` <#CH_U2>");
     expect(day[1]!.body.embeds).toEqual([{ title: "U2 card", color: 0x0d85c9 }]);
     posts = [];

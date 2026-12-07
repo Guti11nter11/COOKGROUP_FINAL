@@ -47,7 +47,11 @@ beforeAll(() => {
       { id: "CAT_AL", name: "🚨 ALERTAS", type: 4, parent_id: null },
       { id: "C_NUEVAS", name: "nuevas-giras", type: 0, parent_id: "CAT_AL" },
       { id: "C_PRE", name: "preventas", type: 0, parent_id: "CAT_AL" },
+      { id: "C_EXTRA", name: "extra-dates", type: 0, parent_id: "CAT_AL" },
     ]))
+    .persist();
+  d.intercept({ path: `/api/v10/guilds/${GUILD}/roles`, method: "GET" })
+    .reply(() => ok([{ id: "R_EU", name: "「🎟️」Tickets EU" }, { id: "R_US", name: "「🎫」Tickets USA" }]))
     .persist();
   d.intercept({ path: `/api/v10/guilds/${GUILD}/channels`, method: "POST" })
     .reply((o) => (calls.push({ method: "POST", path: o.path, body: JSON.parse(String(o.body)) }), ok({ id: `NEW${++created}` })))
@@ -101,12 +105,37 @@ describe("fichas por artista en Discord", () => {
     expect(card.description).toContain("<#NEW1>");
     // La categoría de GIRA se renombra en su sitio a la de Koyrax.
     expect(discordCalls("PATCH", /\/channels\/CAT_G$/)[0]!.body).toEqual({ name: "🎟️ TICKETS EU" });
-    const notices = discordCalls("POST", /\/channels\/C_NUEVAS\/messages/);
-    expect(notices).toHaveLength(1);
-    expect(notices[0]!.body.content).toContain("<#NEW1>");
-    expect(notices[0]!.body.embeds[0].title).toContain("Artista Uno");
-    expect(notices[0]!.body.content).toContain("2 new dates");
-    expect(await env.DB.prepare("SELECT COUNT(*) n FROM delivery WHERE status = 'sent'").first()).toEqual({ n: 2 });
+    // Gira nueva: no se publica aviso (decisión del propietario, 07-12).
+    expect(discordCalls("POST", /\/channels\/C_(NUEVAS|EXTRA)\/messages/)).toEqual([]);
+    expect(await env.DB.prepare("SELECT COUNT(*) n FROM delivery WHERE last_error LIKE 'no se publica%'").first()).toEqual({ n: 2 });
+  });
+
+  it("fecha extra de una gira ya a la venta → #extra-dates; con 🟢 y ⭐⭐⭐ menciona el rol de su región", async () => {
+    await storeShow(show("1", "2027-05-10", "2026-11-01T09:00:00Z")); // ya a la venta
+    const extra = show("2", "2027-05-11", "2026-11-20T09:00:00Z");
+    await storeShow(extra);
+    await env.DB.prepare("INSERT INTO artist_resale (artist_id, json, updated_at) VALUES ('a1', ?, ?)").bind(JSON.stringify({ low: 2.5, high: 4, confidence: "alta", basis: "x" }), NOW.toISOString()).run();
+    await alertFor(extra, "extra_date");
+    await publishSheets(env, NOW);
+    const posted = discordCalls("POST", /\/channels\/C_EXTRA\/messages/);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!.body.content).toMatch(/^<@&R_EU>\n➕ \*\*Artista Uno\*\*/);
+    expect(posted[0]!.body.allowed_mentions).toEqual({ parse: ["roles"] });
+  });
+
+  it("una ficha por región: Europa en TICKETS EU y EE. UU. en TICKETS US - ASIA", async () => {
+    await storeShow(show("1", "2027-05-10", "2026-11-20T09:00:00Z"));
+    await storeShow(show("2", "2027-05-12", "2026-11-20T09:00:00Z", { venue: { tmId: "VUS", name: "Arena", city: "Chicago", country: "US", tz: "America/Chicago" } }));
+    await env.DB.prepare("INSERT OR IGNORE INTO sheet_dirty (artist_id, since) VALUES ('a1', ?)").bind(NOW.toISOString()).run();
+    await publishSheets(env, NOW);
+    const rows = (await env.DB.prepare("SELECT region, channel_id FROM sheet ORDER BY region").all()).results;
+    expect(rows.map((r) => r.region)).toEqual(["eu", "us"]);
+    const made = discordCalls("POST", /\/guilds\/[^/]+\/channels$/).map((c) => c.body);
+    expect(made.find((b) => b.type === 0 && b.parent_id === "CAT_G")).toBeTruthy(); // EU
+    expect(made.find((b) => b.type === 4 && b.name === "🎫 TICKETS US - ASIA")).toBeTruthy();
+    const eu = discordCalls("POST", new RegExp(`/channels/${rows[0]!.channel_id}/messages`)).map((c) => c.body.content).join("\n");
+    expect(eu).toContain("Madrid");
+    expect(eu).not.toContain("Chicago");
   });
 
   it("sin cambios → no toca Discord; con cambios → edita los mensajes (no publica otros)", async () => {

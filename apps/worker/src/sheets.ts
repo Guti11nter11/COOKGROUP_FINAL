@@ -7,6 +7,8 @@ import {
   renamedCategory,
   renderTicketCard,
   ticketDrop,
+  regionOf,
+  type Region,
   decideDelivery,
   flag,
   formatHHmm,
@@ -39,14 +41,15 @@ const ARCHIVO = "📁 ARCHIVED TICKETS";
 const GIRA_CATEGORIES = new Set([...LAYOUT.map((c) => c.name), GIRAS_US]);
 /** Primer mensaje de la ficha: la tarjeta de Koyrax (embed), guardada como JSON tras este prefijo. */
 export const CARD = "\u0001card:";
+/** Asia y Oceanía: rol Tickets ASIA (el resto fuera de Europa, Tickets USA). */
+const ASIA = new Set("JP KR CN HK TW SG TH MY ID PH VN IN AU NZ AE SA QA IL".split(" "));
+
 /** Mensaje de la ficha en texto (la tarjeta, como título y descripción) para la PWA y la revisión. */
 export function readableMessage(m: string): string {
   if (!m.startsWith(CARD)) return m;
   const e = JSON.parse(m.slice(CARD.length)) as { title: string; description: string };
   return `# ${e.title}\n${e.description}`;
 }
-/** Países europeos (más UK/IE/TR): las demás giras van a 🎫 TICKETS US - ASIA. */
-const EU = new Set("ES PT FR DE IT NL BE LU AT CH GB IE DK SE NO FI IS PL CZ SK HU RO BG GR HR SI RS TR EE LV LT MT CY".split(" "));
 const PER_CATEGORY = 50;
 /** Discord admite 500 canales por servidor; se deja margen para los temáticos. */
 const GUILD_CHANNEL_CAP = 480;
@@ -81,6 +84,30 @@ export class Guild {
       if (hit) return hit;
     }
     return undefined;
+  }
+
+  private roles: { id: string; name: string }[] | null = null;
+
+  /**
+   * Menciones de los roles de Koyrax según el país de las fechas: Tickets EU / Tickets USA / Tickets ASIA,
+   * o Tickets Football para el deporte. Busca los roles por nombre (sin adornos) en el servidor.
+   */
+  async roleMentions(countries: string[], sport = false): Promise<string> {
+    const want = new Set<string>();
+    if (sport) want.add("tickets football");
+    else
+      for (const cc of countries) want.add(regionOf(cc) === "eu" ? "tickets eu" : ASIA.has(cc) ? "tickets asia" : "tickets usa");
+    return (await this.rolesNamed([...want])).map((id) => `<@&${id}>`).join(" ");
+  }
+
+  /** Ids de los roles cuyo nombre normalizado contiene cada texto (p. ej. «sneakers»). */
+  async rolesNamed(names: string[]): Promise<string[]> {
+    if (!this.roles) {
+      const res = await discordFetch(this.env, "GET", `/guilds/${this.env.DISCORD_GUILD_ID}/roles`);
+      this.roles = res.ok ? ((await res.json()) as { id: string; name: string }[]) : [];
+    }
+    const norm = (x: string) => x.normalize("NFKC").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+    return names.map((n) => this.roles!.find((r) => norm(r.name).includes(n))?.id).filter((x): x is string => !!x);
   }
 
   /** Renombra un canal (Discord deja 2 cambios de nombre cada 10 min por canal: solo si cambia). */
@@ -243,7 +270,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
   let touched = 0;
   let notices = 0;
 
-  for (let i = 0; i < dirty.length; i++) {
+  artists: for (let i = 0; i < dirty.length; i++) {
     const { artist_id } = dirty[i]!;
     try {
     const artist = await env.DB.prepare("SELECT a.name, COALESCE(f.tier, 1) AS tier FROM artist a LEFT JOIN follow f ON f.artist_id = a.id WHERE a.id = ?")
@@ -252,19 +279,30 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     const { results: rows } = await env.DB.prepare("SELECT snapshot_json FROM show WHERE artist_id = ? AND local_date >= ? AND is_package = 0")
       .bind(artist_id, today)
       .all<{ snapshot_json: string }>();
-    const shows = artist ? sheetShows(artist.name, await attachExtraSales(env, rows.map((r) => JSON.parse(r.snapshot_json) as Show)), artist.tier) : [];
-    const sheet = await env.DB.prepare("SELECT * FROM sheet WHERE artist_id = ?").bind(artist_id).first<SheetRow>();
+    const allShows = artist ? sheetShows(artist.name, await attachExtraSales(env, rows.map((r) => JSON.parse(r.snapshot_json) as Show)), artist.tier) : [];
+    // Una ficha por región (decisión del propietario, 07-12): Europa en TICKETS EU; EE. UU., Asia y el
+    // resto en TICKETS US - ASIA. El deporte, una sola ficha.
+    const sport = allShows.length > 0 && topicOf(allShows[0]!) !== "music" && topicOf(allShows[0]!) !== "other";
+    const { results: existing } = await env.DB.prepare("SELECT region FROM sheet WHERE artist_id = ?").bind(artist_id).all<{ region: Region }>();
+    const regions = [...new Set<Region>([...(sport ? ["eu" as Region] : allShows.map((s) => regionOf(s.venue.country))), ...existing.map((r) => r.region)])];
+    if (!regions.length) regions.push("eu");
+    for (const region of regions) {
+    const shows = sport ? (region === "eu" ? allShows : []) : allShows.filter((s) => regionOf(s.venue.country) === region);
+    const ids = shows.map((s) => s.sourceId);
+    // Avisos de esta región: los de sus fechas (los de la otra región los coge su ficha).
+    const inRegion = `alert_id IN (SELECT id FROM alert WHERE json_extract(payload_json, '$.alert.sourceId') IN (${ids.map(() => "?").join(",") || "''"}))`;
+    const sheet = await env.DB.prepare("SELECT * FROM sheet WHERE artist_id = ? AND region = ?").bind(artist_id, region).first<SheetRow>();
     // Solo interesa lo accionable: canal mientras quede alguna preventa o venta general por llegar.
     const active = isSheetActive(shows, now);
 
     // Canal archivado que no debía existir (p. ej. artista ⭐ sin fechas en España): se borra.
     if (!active && sheet?.status === "archived" && !sheet.tracked_sale) {
       await guild.remove(sheet.channel_id);
-      await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ?").bind(artist_id).run();
+      await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ? AND region = ?").bind(artist_id, region).run();
       continue;
     }
     if (!artist || (!active && sheet?.status !== "active")) {
-      await env.DB.prepare("UPDATE delivery SET status = 'failed', last_error = 'sin ventas por llegar' WHERE artist_id = ? AND status = 'pending'").bind(artist_id).run();
+      await env.DB.prepare(`UPDATE delivery SET status = 'failed', last_error = 'sin ventas por llegar' WHERE artist_id = ? AND status = 'pending' AND ${inRegion}`).bind(artist_id, ...ids).run();
       continue;
     }
     // Ficha activa sin cambios ni avisos pendientes: no hace falta Discord (no gasta cupo de la pasada).
@@ -278,18 +316,18 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     // Imagen de precios (si el trabajo de enriquecer la generó): sustituye al texto del mensaje de precios.
     const img = active ? await env.DB.prepare("SELECT hash, mime FROM price_image WHERE artist_id = ?").bind(artist_id).first<{ hash: string; mime: string }>() : null;
     const hash = stableHash(msgs.join("\u0000").replace(/-# (Actualizado|Updated) <t:\d+:R>/, "") + (img ? `|img:${img.hash}` : ""));
-    const pending = await env.DB.prepare("SELECT 1 AS x FROM delivery WHERE artist_id = ? AND status = 'pending' LIMIT 1").bind(artist_id).first();
+    const pending = await env.DB.prepare(`SELECT 1 AS x FROM delivery WHERE artist_id = ? AND status = 'pending' AND ${inRegion} LIMIT 1`).bind(artist_id, ...ids).first();
     if (active && sheet?.status === "active" && hash === sheet.content_hash && !pending) {
       if (!sheet.tracked_sale || !sheet.rendered_json) {
-        await env.DB.prepare("UPDATE sheet SET tracked_sale = 1, rendered_json = ? WHERE artist_id = ?").bind(JSON.stringify(msgs), artist_id).run();
+        await env.DB.prepare("UPDATE sheet SET tracked_sale = 1, rendered_json = ? WHERE artist_id = ? AND region = ?").bind(JSON.stringify(msgs), artist_id, region).run();
       }
       // La tarjeta (para el Daily Release) se guarda aunque la ficha no cambie.
-      if (card) await env.DB.prepare("UPDATE sheet SET card_json = ? WHERE artist_id = ?").bind(JSON.stringify(card), artist_id).run();
+      if (card) await env.DB.prepare("UPDATE sheet SET card_json = ? WHERE artist_id = ? AND region = ?").bind(JSON.stringify(card), artist_id, region).run();
       continue;
     }
     if (++touched > maxDiscordArtists) {
       await requeue(dirty.slice(i));
-      break;
+      break artists;
     }
 
     // Ya no queda ninguna venta por llegar: si GIRA la siguió, el canal pasa a 📦 ARCHIVO; si nunca la
@@ -297,24 +335,23 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
     if (!active && sheet) {
       if (sheet.tracked_sale) {
         await guild.move(sheet.channel_id, await guild.categoryWithRoom(ARCHIVO));
-        await env.DB.prepare("UPDATE sheet SET status = 'archived', updated_at = ? WHERE artist_id = ?").bind(iso, artist_id).run();
+        await env.DB.prepare("UPDATE sheet SET status = 'archived', updated_at = ? WHERE artist_id = ? AND region = ?").bind(iso, artist_id, region).run();
       } else {
         await guild.remove(sheet.channel_id);
-        await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ?").bind(artist_id).run();
+        await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ? AND region = ?").bind(artist_id, region).run();
       }
-      await env.DB.prepare("UPDATE delivery SET status = 'failed', last_error = 'sin ventas por llegar' WHERE artist_id = ? AND status = 'pending'").bind(artist_id).run();
+      await env.DB.prepare(`UPDATE delivery SET status = 'failed', last_error = 'sin ventas por llegar' WHERE artist_id = ? AND status = 'pending' AND ${inRegion}`).bind(artist_id, ...ids).run();
       continue;
     }
 
-    const sport = topicOf(shows[0]!) !== "music" && topicOf(shows[0]!) !== "other";
-    const eu = shows.filter((s) => EU.has(s.venue.country)).length * 2 >= shows.length;
-    const base = sport ? DEPORTES : eu ? GIRAS : GIRAS_US;
+    const base = sport ? DEPORTES : region === "eu" ? GIRAS : GIRAS_US;
 
     let channelId = sheet?.channel_id;
     if (!channelId) {
       // Servidor lleno: se borra el canal archivado más antiguo; si no hay ninguno, se espera.
       if ((await guild.count()) >= GUILD_CHANNEL_CAP) {
-        const oldest = await env.DB.prepare("SELECT artist_id, channel_id FROM sheet WHERE status = 'archived' ORDER BY updated_at LIMIT 1").first<{
+        const oldest = await env.DB.prepare("SELECT artist_id, region, channel_id FROM sheet WHERE status = 'archived' ORDER BY updated_at LIMIT 1").first<{
+          region: Region;
           artist_id: string;
           channel_id: string;
         }>();
@@ -323,19 +360,19 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
           continue;
         }
         await guild.remove(oldest.channel_id);
-        await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ?").bind(oldest.artist_id).run();
+        await env.DB.prepare("DELETE FROM sheet WHERE artist_id = ? AND region = ?").bind(oldest.artist_id, oldest.region).run();
       }
       channelId = await guild.createText(channelName, await guild.categoryWithRoom(base), `${artist.name} · Koyrax tickets (info only)`);
-      await env.DB.prepare("INSERT INTO sheet (artist_id, channel_id, updated_at) VALUES (?, ?, ?)").bind(artist_id, channelId, iso).run();
+      await env.DB.prepare("INSERT INTO sheet (artist_id, region, channel_id, updated_at) VALUES (?, ?, ?, ?)").bind(artist_id, region, channelId, iso).run();
     } else if (sheet?.status === "archived") {
       await guild.move(channelId, await guild.categoryWithRoom(base));
-      await env.DB.prepare("UPDATE sheet SET status = 'active' WHERE artist_id = ?").bind(artist_id).run();
+      await env.DB.prepare("UPDATE sheet SET status = 'active' WHERE artist_id = ? AND region = ?").bind(artist_id, region).run();
     }
     // Nombre de Koyrax («🟢「13-11」Name»): cambia con el drop o el riesgo.
     await guild.rename(channelId, channelName).catch((e) => console.log(`renombrar ${artist.name}: ${String(e)}`));
     // La tarjeta enlaza a su propio canal (en un canal nuevo aún no se conocía el id).
     if (!sheet?.channel_id) card = renderTicketCard({ name: artist.name, tier: artist.tier }, shows, now, extras, channelId);
-    if (card) await env.DB.prepare("UPDATE sheet SET card_json = ? WHERE artist_id = ?").bind(JSON.stringify(card), artist_id).run();
+    if (card) await env.DB.prepare("UPDATE sheet SET card_json = ? WHERE artist_id = ? AND region = ?").bind(JSON.stringify(card), artist_id, region).run();
 
     // Ficha: editar los mensajes existentes en vez de publicar otros nuevos.
     if (hash !== sheet?.content_hash) {
@@ -345,7 +382,7 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
       // Los ids se guardan aunque la pasada falle a medias: un mensaje publicado nunca queda huérfano
       // (antes, un 429 a mitad dejaba copias de la ficha que ya nadie editaba).
       const saveIds = (list: string[]) =>
-        env.DB.prepare("UPDATE sheet SET message_ids = ? WHERE artist_id = ?").bind(JSON.stringify(list), artist_id).run();
+        env.DB.prepare("UPDATE sheet SET message_ids = ? WHERE artist_id = ? AND region = ?").bind(JSON.stringify(list), artist_id, region).run();
       try {
         for (let i = 0; i < msgs.length; i++) {
           // Sin vistas previas de enlaces (la ficha tiene muchos y ensuciarían el canal).
@@ -388,23 +425,23 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
         // Progreso parcial: los mensajes ya editados no se repiten en la siguiente pasada.
         await saveIds([...next, ...ids.slice(next.length)]);
         const partial = [...msgs.slice(0, next.length), ...prevMsgs.slice(next.length)];
-        await env.DB.prepare("UPDATE sheet SET rendered_json = ? WHERE artist_id = ?").bind(JSON.stringify(partial), artist_id).run();
+        await env.DB.prepare("UPDATE sheet SET rendered_json = ? WHERE artist_id = ? AND region = ?").bind(JSON.stringify(partial), artist_id, region).run();
         throw e;
       }
       for (const old of ids.slice(msgs.length)) await discordFetch(env, "DELETE", `/channels/${channelId}/messages/${old}`);
       await removeStrays(env, channelId, new Set(next)).catch((e) => console.log(`limpieza ${artist.name}: ${String(e)}`));
-      await env.DB.prepare("UPDATE sheet SET message_ids = ?, content_hash = ?, tracked_sale = 1, rendered_json = ?, updated_at = ? WHERE artist_id = ?")
-        .bind(JSON.stringify(next), hash, JSON.stringify(msgs), iso, artist_id)
+      await env.DB.prepare("UPDATE sheet SET message_ids = ?, content_hash = ?, tracked_sale = 1, rendered_json = ?, updated_at = ? WHERE artist_id = ? AND region = ?")
+        .bind(JSON.stringify(next), hash, JSON.stringify(msgs), iso, artist_id, region)
         .run();
     } else if (!sheet?.tracked_sale) {
-      await env.DB.prepare("UPDATE sheet SET tracked_sale = 1 WHERE artist_id = ?").bind(artist_id).run();
+      await env.DB.prepare("UPDATE sheet SET tracked_sale = 1 WHERE artist_id = ? AND region = ?").bind(artist_id, region).run();
     }
 
     // Aviso agrupado (uno por artista) en el canal temático, con enlace al canal del artista.
     const { results: claimed } = await env.DB.prepare(
-      "UPDATE delivery SET status = 'sending', claimed_at = ? WHERE artist_id = ? AND status = 'pending' RETURNING id, alert_id, channel",
+      `UPDATE delivery SET status = 'sending', claimed_at = ? WHERE artist_id = ? AND status = 'pending' AND ${inRegion} RETURNING id, alert_id, channel`,
     )
-      .bind(iso, artist_id)
+      .bind(iso, artist_id, ...ids)
       .all<{ id: number; alert_id: number; channel: string }>();
     if (claimed.length) {
       const { results: payloads } = await env.DB.prepare(`SELECT payload_json FROM alert WHERE id IN (${claimed.map(() => "?").join(",")})`)
@@ -414,38 +451,44 @@ export async function publishSheets(env: Env, now: Date, maxDiscordArtists = 3, 
       const inSheet = new Set(shows.filter((s) => actionableSales(s, now).length > 0).map((s) => s.sourceId));
       const alerts = payloads.map((p) => (JSON.parse(p.payload_json) as { alert: Alert }).alert).filter((a) => inSheet.has(a.sourceId));
       const channels = claimed.map((c) => c.channel);
-      const target =
-        channels.find((c) => SPORT_CHANNELS.has(c)) ??
-        (alerts.some((a) => a.kind === "extra_date") ? "fechas-extra" : alerts.some((a) => a.kind === "new_event") ? "nuevas-giras" : "preventas");
-      const dest = await guild.byName(target);
+      // Qué se publica (decisión del propietario, 07-12): el deporte en su canal; de música, solo las fechas
+      // extra de una gira que ya salió a la venta. Lo demás ya está en Daily Release, Weekly y el canal.
+      const started = (a: Alert) => shows.some((x) => x.sourceId !== a.sourceId && x.sales.some((w) => w.startsAt && Date.parse(w.startsAt) <= now.getTime()));
+      const sportTarget = channels.find((c) => SPORT_CHANNELS.has(c));
+      const toPost = sportTarget ? alerts : alerts.filter((a) => a.kind === "extra_date" && started(a));
+      const target = sportTarget ?? "fechas-extra";
+      const dest = toPost.length ? await guild.byName(target) : undefined;
       const ids = claimed.map((c) => c.id);
       const mark = (status: string, err: string | null) =>
         env.DB.prepare(`UPDATE delivery SET status = ?, attempts = attempts + 1, sent_at = ?, last_error = ? WHERE id IN (${ids.map(() => "?").join(",")})`)
           .bind(status, status === "sent" ? iso : null, err, ...ids)
           .run();
+      const urgent = alerts.some((a) => decideDelivery(a, now) === "now");
       if (!alerts.length) {
         await mark("failed", "fuera de la ficha");
+      } else if (!toPost.length) {
+        await mark("failed", "no se publica (solo fechas extra de giras ya a la venta)");
       } else if (!dest) {
         await mark("failed", `sin canal #${target}`);
       } else {
-        const urgent = alerts.some((a) => decideDelivery(a, now) === "now");
-        // Gira o fechas nuevas: el aviso va con la tarjeta de Koyrax (como sus Releases).
-        const withCard = alerts.some((a) => a.kind === "new_event" || a.kind === "extra_date");
+        // Mención al rol solo si es 🟢 y ⭐⭐⭐ (no abusar de las menciones).
+        const drop = ticketDrop(artist.name, shows, now, extras, artist.tier);
+        const mention = drop.risk <= 1 && artist.tier >= 3 ? await guild.roleMentions(shows.map((x) => x.venue.country), !!sportTarget) : "";
         const res = await discordFetch(env, "POST", `/channels/${dest.id}/messages`, {
-          content: noticeText(artist.name, alerts, shows, channelId, now),
-          ...(withCard && card ? { embeds: [card] } : {}),
-          allowed_mentions: { parse: [] },
-          flags: (withCard ? 0 : 4) | (urgent ? 0 : 4096),
+          content: `${mention ? `${mention}\n` : ""}${noticeText(artist.name, toPost, shows, channelId, now)}`,
+          allowed_mentions: { parse: mention ? ["roles"] : [] },
+          flags: 4 | (urgent || mention ? 0 : 4096),
         });
         // Un fallo (p. ej. 429) no gasta intentos: el catch lo devuelve a pendiente y reencola al artista.
         if (!res.ok) throw new Error(`Discord aviso HTTP ${res.status}`);
         await mark("sent", null);
         notices++;
-        // Push al iPhone: de noche (01–08) solo si es urgente.
-        if (urgent || !isQuietTime(now)) {
-          await pushAll(env, { title: artist.name, body: noticeText(artist.name, alerts, shows, channelId, now, true).replace(/\*\*/g, "").replace(/ → <#\d+>$/, ""), url: `/app/#gira-${artist_id}`, tag: `n-${artist_id}` }).catch(() => 0);
-        }
       }
+      // Push al iPhone del propietario (todos los avisos): de noche (01–08) solo si es urgente.
+      if (alerts.length && (urgent || !isQuietTime(now))) {
+        await pushAll(env, { title: artist.name, body: noticeText(artist.name, alerts, shows, channelId, now, true).replace(/\*\*/g, "").replace(/ → <#\d+>$/, ""), url: `/app/#gira-${artist_id}`, tag: `n-${artist_id}` }).catch(() => 0);
+      }
+    }
     }
     } catch (e) {
       // Discord falló: este artista vuelve a la cola (nada se pierde). Con 429 se para la pasada; con

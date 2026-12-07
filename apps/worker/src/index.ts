@@ -12,7 +12,7 @@ import { postAgenda } from "./agenda";
 import { ingestInbox, inboxToken, redactAccess } from "./inbox";
 import { ingestLnSales, lnPages } from "./livenation";
 import { isSweepTick } from "@gira/core";
-import { announceCalendar, calendarIcs, icsToken, runCalendar, updateStatusPanel } from "./calendar";
+import { calendarIcs, icsToken, runCalendar, updateStatusPanel } from "./calendar";
 import type { Env, SweepJob } from "./env";
 
 async function scheduled(env: Env, now: Date): Promise<void> {
@@ -159,7 +159,6 @@ export default {
       )
         .bind(today)
         .first<Record<string, number | string | null>>();
-      ctx.waitUntil(announceCalendar(env, url.origin).catch(() => undefined));
       return Response.json(
         {
           ok: true,

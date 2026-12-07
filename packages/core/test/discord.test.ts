@@ -14,7 +14,8 @@ describe("planGuildLayout (Koyrax)", () => {
     expect(cats).toContain("📁 ARCHIVED TICKETS");
     const chans = ops.filter((o) => o.op === "create_channel");
     expect(chans).toHaveLength(LAYOUT.flatMap((c) => c.channels).length);
-    expect(chans.map((c) => c.name)).toEqual(expect.arrayContaining(["releases-tickets", "upcoming-tickets", "status", "archive"]));
+    expect(chans.map((c) => c.name)).toEqual(expect.arrayContaining(["extra-dates", "🔐-sign-ups", "archive"]));
+    expect(chans.find((c) => c.name === "🔐-sign-ups")).toMatchObject({ private: true });
   });
 
   it("renombra lo de GIRA en su sitio (categorías, también «🎤 GIRAS 2», y canales con su clave)", () => {
@@ -26,16 +27,14 @@ describe("planGuildLayout (Koyrax)", () => {
       { id: "5", name: "registros-abiertos", type: 0, parent_id: "4" },
     ];
     const ops = planGuildLayout(existing, true);
-    expect(ops).toContainEqual({ op: "rename", id: "1", name: "📌 START" });
+    expect(ops).toContainEqual({ op: "delete", id: "1", name: "📌 INICIO" }); // categoría retirada y vacía
     expect(ops).toContainEqual({ op: "rename", id: "3", name: "🎟️ TICKETS EU 2" });
-    expect(ops).toContainEqual(expect.objectContaining({ op: "rename", id: "2", name: "welcome" }));
-    expect(ops).toContainEqual(expect.objectContaining({ op: "rename", id: "5", name: "upcoming-tickets" }));
-    expect(ops.some((o) => o.op === "create_category" && o.name === "📌 START")).toBe(false);
+    expect(ops).toContainEqual({ op: "delete", id: "2", name: "bienvenida" });
+    expect(ops).toContainEqual({ op: "delete", id: "5", name: "registros-abiertos" });
     expect(ops.some((o) => o.op === "create_channel" && o.name === "welcome")).toBe(false);
-    expect(ops.some((o) => o.op === "create_channel" && o.name === "status" && o.parent === "📌 START")).toBe(true);
     expect(renamedCategory("🎤 GIRAS 3")).toBe("🎟️ TICKETS EU 3");
     expect(renamedCategory("🎤 GIRASOL")).toBeNull();
-    expect(CHANNEL_NAME["preventas"]).toBe("presales");
+    expect(CHANNEL_NAME["fechas-extra"]).toBe("extra-dates");
   });
 
   it("idempotente: con todo ya en Koyrax no hay cambios; nunca toca canales ajenos ni borra", () => {
@@ -113,6 +112,6 @@ describe("channelFor con deporte", () => {
     ["new_event", "music", "nuevas-giras"],
     ["sale_added", "other", "preventas"],
   ] as const)("%s + %s → #%s", (k, t, c) => expect(channelFor(k, t)).toBe(c));
-  it("el layout tiene #nfl en TICKETS SPORTS", () =>
-    expect(LAYOUT.find((c) => c.name === "⚽ TICKETS SPORTS")!.channels.map((c) => c.name)).toContain("nfl"));
+  it("TICKETS SPORTS: fútbol, tenis y otros (sin NFL ni F1)", () =>
+    expect(LAYOUT.find((c) => c.name === "⚽ TICKETS SPORTS")!.channels.map((c) => c.name)).toEqual(["football", "tennis", "other-sports"]));
 });

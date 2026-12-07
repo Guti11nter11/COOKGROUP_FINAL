@@ -10,7 +10,7 @@ export const ANNOUNCEMENT = 5;
 export const FORUM = 15;
 const CATEGORY = 4;
 
-type ChannelSpec = { name: string; kind: "text" | "announcement" | "forum"; topic: string };
+type ChannelSpec = { name: string; kind: "text" | "announcement" | "forum"; topic: string; /** Solo lo ve el propietario. */ private?: boolean };
 
 /**
  * Estructura del servidor en el formato de Koyrax (en inglés). En el código cada canal se llama por su
@@ -19,9 +19,8 @@ type ChannelSpec = { name: string; kind: "text" | "announcement" | "forum"; topi
  * SPORTS y pasan a 📁 ARCHIVED TICKETS cuando ya no queda ninguna venta por llegar.
  */
 export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[] }[] = [
-  { name: "📌 START", channels: [
-    { key: "bienvenida", name: "welcome", kind: "text", topic: "What Koyrax is and how to use it" },
-    { key: "estado", name: "status", kind: "text", topic: "Radar health (automatic)" },
+  { name: "🔒 OWNER", channels: [
+    { key: "registros-propietario", name: "🔐-sign-ups", kind: "text", topic: "Sign-ups to do for the 🟢 presales (only the owner sees this)", private: true },
   ] },
   { name: "📅 CALENDAR", channels: [
     { key: "daily-release", name: "daily-release", kind: "announcement", topic: "Daily summary at 21:00 (Madrid)" },
@@ -29,10 +28,7 @@ export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[]
     { key: "recordatorios", name: "reminders", kind: "text", topic: "Reminders T-24 h, T-1 h, T-10 min" },
   ] },
   { name: "📣 TICKET ENTRIES", channels: [
-    { key: "nuevas-giras", name: "releases-tickets", kind: "text", topic: "New tours and dates of followed artists, with their Koyrax card" },
     { key: "fechas-extra", name: "extra-dates", kind: "text", topic: "Dates added to tours already announced" },
-    { key: "preventas", name: "presales", kind: "text", topic: "Presales and general sales, with Discord time" },
-    { key: "registros-abiertos", name: "upcoming-tickets", kind: "text", topic: "Sign-up links before the drop, with closing date" },
   ] },
   { name: "🎟️ TICKETS EU", channels: [] },
   { name: "👟 SNEAKERS", channels: [
@@ -41,13 +37,7 @@ export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[]
   { name: "🎮 COLLECTIBLES", channels: [
     { key: "releases-collectibles", name: "releases-collectibles", kind: "text", topic: "Pokémon TCG, Pop Mart, KAWS, Hot Wheels RLC, Funko exclusives: date, risk, retail, resale, buy limit, drop links" },
   ] },
-  { name: "📰 NEWS", channels: [
-    { key: "noticias", name: "news", kind: "text", topic: "Confirmed news" },
-    { key: "rumores", name: "rumors", kind: "text", topic: "Rumours with their certainty" },
-  ] },
   { name: "⚽ TICKETS SPORTS", channels: [
-    { key: "nfl", name: "nfl", kind: "text", topic: "NFL (international games in Europe)" },
-    { key: "f1", name: "f1", kind: "text", topic: "Formula 1" },
     { key: "futbol", name: "football", kind: "text", topic: "Football" },
     { key: "tenis", name: "tennis", kind: "text", topic: "Tennis" },
     { key: "otros-deportes", name: "other-sports", kind: "text", topic: "UFC, boxing, darts, Euroleague, LoL…" },
@@ -59,16 +49,24 @@ export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[]
 
 /** Categorías de antes (GIRA, en español) → las de Koyrax. Se renombran en su sitio (con sus canales). */
 export const CATEGORY_RENAMES: Record<string, string> = {
-  "📌 INICIO": "📌 START",
   "📅 CALENDARIO": "📅 CALENDAR",
   "🚨 ALERTAS": "📣 TICKET ENTRIES",
   "🎤 GIRAS": "🎟️ TICKETS EU",
-  "📰 NOTICIAS": "📰 NEWS",
   "🏟️ DEPORTES": "⚽ TICKETS SPORTS",
   "📦 ARCHIVO": "📁 ARCHIVED TICKETS",
 };
 
 /** Clave interna de un canal → su nombre en Discord. */
+/**
+ * Canales que ya no existen en Koyrax (decisión del propietario, 07-12): se borran del servidor, con su
+ * nombre nuevo o el antiguo, y también las categorías que queden vacías.
+ */
+export const REMOVED_CHANNELS = new Set([
+  "general", "welcome", "bienvenida", "status", "estado", "news", "noticias", "rumors", "rumores", "presales", "preventas",
+  "upcoming-tickets", "registros-abiertos", "releases-tickets", "nuevas-giras", "nfl", "f1", "fichas",
+]);
+export const REMOVED_CATEGORIES = new Set(["📌 START", "📌 INICIO", "📰 NEWS", "📰 NOTICIAS"]);
+
 export const CHANNEL_NAME: Record<string, string> = Object.fromEntries(LAYOUT.flatMap((c) => c.channels.map((ch) => [ch.key, ch.name])));
 
 /** Nombre de categoría de antes ("🎤 GIRAS 2") → el de Koyrax ("🎟️ TICKETS EU 2"), o null. */
@@ -89,8 +87,9 @@ export interface ExistingChannel {
 
 export type LayoutOp =
   | { op: "rename"; id: string; name: string; topic?: string }
+  | { op: "delete"; id: string; name: string }
   | { op: "create_category"; name: string }
-  | { op: "create_channel"; name: string; type: 0 | 5 | 15; parent: string; topic: string };
+  | { op: "create_channel"; name: string; type: 0 | 5 | 15; parent: string; topic: string; private?: boolean };
 
 /**
  * Operaciones para completar el layout: primero renombra lo de GIRA a Koyrax (categorías y canales con su
@@ -120,8 +119,19 @@ export function planGuildLayout(existing: ExistingChannel[], hasCommunity: boole
         continue;
       }
       const type = !hasCommunity ? TEXT : ch.kind === "forum" ? FORUM : ch.kind === "announcement" ? ANNOUNCEMENT : TEXT;
-      ops.push({ op: "create_channel", name: ch.name, type, parent: cat.name, topic: ch.topic });
+      ops.push({ op: "create_channel", name: ch.name, type, parent: cat.name, topic: ch.topic, ...(ch.private ? { private: true } : {}) });
     }
+  }
+  // Borrados: canales retirados y, después, sus categorías si se quedan vacías.
+  const gone = new Set<string>();
+  for (const c of now) {
+    if (c.type !== CATEGORY && REMOVED_CHANNELS.has(c.name)) {
+      ops.push({ op: "delete", id: c.id, name: c.name });
+      gone.add(c.id);
+    }
+  }
+  for (const c of now) {
+    if (c.type === CATEGORY && REMOVED_CATEGORIES.has(c.name) && now.every((x) => x.parent_id !== c.id || gone.has(x.id))) ops.push({ op: "delete", id: c.id, name: c.name });
   }
   return ops;
 }

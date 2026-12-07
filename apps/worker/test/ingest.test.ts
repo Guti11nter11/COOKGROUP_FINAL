@@ -77,8 +77,10 @@ describe("POST /ingest (Discovery Feed)", () => {
     await env.DB.prepare("UPDATE show SET first_seen_at = '2026-01-01T00:00:00Z'").run();
     await ingest({ shows: [future(jake, { eventId: "J2", presales: [], onsaleStartDateTime: "2099-01-01T09:00:00Z", eventStartLocalDate: "2027-09-01", eventStartDateTime: "2027-09-01T18:30:00Z", venue: { ...jake.venue, venueId: "OTRO", venueCountryCode: "GB", venueTimezone: "Europe/London" } })] }, t);
     // /ingest entrega en segundo plano (waitUntil); esperamos a que llegue el POST.
-    await vi.waitFor(() => expect(posts).toEqual(["/api/v10/channels/C_NUEVAS/messages"]));
+    // Fecha nueva en otro país: se detecta (alerta) pero ya no se publica aviso de gira nueva.
+    await vi.waitFor(async () => expect(await count("SELECT COUNT(*) n FROM alert WHERE kind = 'new_event'")).toBe(1));
     expect((await publishSheets(env, new Date())).notices).toBe(0);
+    expect(posts.filter((p) => /C_NUEVAS|C_EXTRA/.test(p))).toEqual([]);
   });
 
   it("primera lectura de un país nuevo (baseline): guarda sin avisar aunque la entidad ya esté arrancada", async () => {

@@ -134,7 +134,7 @@ export function artistLines(list: SaleSlot[]): string[] {
  */
 export function compactLines(list: SaleSlot[]): string[] {
   const byArtist = new Map<string, SaleSlot[]>();
-  for (const s of list) byArtist.set(s.artistId, [...(byArtist.get(s.artistId) ?? []), s]);
+  for (const s of list) byArtist.set(s.channelId ?? s.artistId, [...(byArtist.get(s.channelId ?? s.artistId) ?? []), s]);
   return [...byArtist.values()]
     .map((ss) => {
       const times = [...new Set(ss.map((s) => s.startsAt).sort().map((t) => formatHHmm(t, MADRID)))];
@@ -158,7 +158,7 @@ export function renderDigest(slots: SaleSlot[], now: Date): string[] {
   const next = slots.filter((s) => dayKey.format(new Date(s.startsAt)) === day && Date.parse(s.startsAt) > now.getTime());
   const title = `# 🌙 Daily Release · ${dayFmt.format(new Date(`${day}T12:00:00Z`))}`;
   if (!next.length) return [`${title}\n😴 **Rest day** — no presales or sales tomorrow. Recharge, the next drops are coming.`];
-  return packText([title, compactLines(next).join("\n"), "-# Madrid time · Koyrax · info only, you buy"]);
+  return packText([title, compactLines(next).join("\n")]);
 }
 
 /** Weekly (domingos 19:00): las ventas de los 7 días siguientes, por día y con una línea por artista. */
@@ -172,7 +172,7 @@ export function renderWeek(slots: SaleSlot[], now: Date): string[] {
   const parts = [`# 🗓️ Weekly · ${dayFmt.format(new Date(`${from}T12:00:00Z`))} – ${dayFmt.format(new Date(`${to}T12:00:00Z`))}`];
   if (!next.length) parts.push("😴 Quiet week — no presales or sales in sight yet.");
   for (const [, list] of byDay(next)) parts.push([`## ${dayFmt.format(new Date(list[0]!.startsAt))}`, ...compactLines(list)].join("\n"));
-  parts.push("-# Madrid time · Koyrax · info only, you buy");
+  parts.push("-# Madrid time · Koyrax");
   return packText(parts);
 }
 

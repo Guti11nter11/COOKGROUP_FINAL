@@ -62,12 +62,12 @@ describe("resúmenes y calendario", () => {
 describe("esta semana: un día largo se ve igual que uno corto", () => {
   it("sin líneas en blanco entre las ventas de un mismo día", () => {
     const many = Array.from({ length: 200 }, (_, i) => ({
-      artistId: `a${i}`, artist: `Artista número ${i} con nombre largo`, channelId: "C", label: "Live Nation Presale",
+      artistId: `a${i}`, artist: `Artista número ${i} con nombre largo`, channelId: `C${i}`, label: "Live Nation Presale",
       startsAt: "2026-11-11T09:00:00Z", dates: [{ city: "Ciudad", country: "US", localDate: "2027-07-01", url: "u" }],
     }));
     const msgs = renderWeek(many, new Date("2026-11-09T12:00:00Z"));
     expect(msgs.length).toBeGreaterThan(1);
-    for (const m of msgs) expect(m).not.toMatch(/<#C>\n\n`/);
+    for (const m of msgs) expect(m).not.toMatch(/>\n\n`/);
     expect(msgs.every((m) => m.length <= 1900)).toBe(true);
   });
 });

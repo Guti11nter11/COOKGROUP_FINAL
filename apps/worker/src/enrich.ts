@@ -1,4 +1,4 @@
-import { KOYRAX, localDateIn, MADRID, sheetShows, type EnrichInput, type EnrichTodo, type Show, type SignupLink } from "@gira/core";
+import { KOYRAX, localDateIn, riskFromMultiplier, MADRID, sheetShows, type EnrichInput, type EnrichTodo, type Show, type SignupLink } from "@gira/core";
 import type { Env } from "./env";
 
 const VENUE_RECHECK_DAYS = 30;
@@ -269,12 +269,15 @@ export async function discover(env: Env, body: { entities?: { tmAttractionId: st
   return { added };
 }
 
-/** Avisa en #registros-abiertos de los enlaces de registro nuevos (agrupados por artista). */
+/**
+ * Registros nuevos en el canal privado del propietario (🔐-sign-ups), solo de los artistas 🟢 (reventa
+ * alta): son los que merece la pena hacer para tener el enlace (decisión del propietario, 07-12).
+ */
 export async function announceSignups(env: Env, fresh: { artistId: string; links: SignupLink[] }[]): Promise<number> {
   if (env.DELIVERY_PAUSED === "1" || !fresh.length) return 0;
   const { Guild } = await import("./sheets");
   const { discordFetch } = await import("./discord-client");
-  const ch = await new Guild(env).byName("registros-abiertos");
+  const ch = await new Guild(env).byName("registros-propietario");
   if (!ch) return 0;
   let sent = 0;
   for (const f of fresh.slice(0, 10)) {
@@ -285,7 +288,9 @@ export async function announceSignups(env: Env, fresh: { artistId: string; links
       .bind(f.artistId)
       .first<{ name: string; channel_id: string | null; tier: number | null; es: number }>();
     if (!a) continue;
-    if (a.tier === 1 && !a.es) continue; // Artistas ⭐: solo si tienen conciertos en España
+    const rs = await env.DB.prepare("SELECT json FROM artist_resale WHERE artist_id = ?").bind(f.artistId).first<{ json: string }>();
+    const resale = rs ? (JSON.parse(rs.json) as { low: number; high: number }) : null;
+    if (riskFromMultiplier(resale?.low, resale?.high) > 1) continue; // solo 🟢
     // Formato de Koyrax en Upcoming: «REMEMBER TO SIGN UP - X», SIGN UP LINK y un enlace por línea.
     const day = (d: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
     const lines = f.links.slice(0, 8).map((l) => `${KOYRAX.point} [Sign Up ${l.label}${l.city ? ` · ${l.city}` : ""}${l.localDate ? ` ${day(l.localDate)}` : ""}](${l.url})`);
