@@ -37,7 +37,7 @@ import type { Env } from "./env";
 // Categorías de Koyrax: un canal por artista en TICKETS EU / US - ASIA / SPORTS; al acabar, ARCHIVED.
 const GIRAS = "🎟️ TICKETS EU";
 const GIRAS_US = "🎫 TICKETS US - ASIA";
-const DEPORTES = "⚽ TICKETS SPORTS";
+const DEPORTES = "⚽ TICKETS FOOTBALL";
 const ARCHIVO = "📁 ARCHIVED TICKETS";
 const GIRA_CATEGORIES = new Set([...LAYOUT.map((c) => c.name), GIRAS_US]);
 /** Primer mensaje de la ficha: la tarjeta de Koyrax (embed), guardada como JSON tras este prefijo. */

@@ -113,7 +113,7 @@ describe("channelFor con deporte", () => {
     ["sale_added", "other", "preventas"],
   ] as const)("%s + %s → #%s", (k, t, c) => expect(channelFor(k, t)).toBe(c));
   it("TICKETS SPORTS: fútbol, tenis y otros (sin NFL ni F1)", () =>
-    expect(LAYOUT.find((c) => c.name === "⚽ TICKETS SPORTS")!.channels.map((c) => c.name)).toEqual(["football", "tennis", "other-sports"]));
+    expect(LAYOUT.find((c) => c.name === "⚽ TICKETS FOOTBALL")!.channels.map((c) => c.name)).toEqual(["football", "tennis", "other-sports"]));
 });
 
 describe("servidor de la comunidad: nunca destructivo", () => {

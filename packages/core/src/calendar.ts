@@ -4,6 +4,7 @@
  */
 import { countryName, flag } from "./sheet";
 import { formatHHmm, LONDON, MADRID } from "./time";
+import { KOYRAX } from "./brand";
 
 export interface SaleSlot {
   artistId: string;
@@ -254,4 +255,31 @@ export function toIcs(slots: SaleSlot[], now: Date): string {
   ]
     .map(fold75)
     .join("\r\n");
+}
+
+/**
+ * Mensaje de cierre de semana (domingos, anuncios generales, con @everyone): tono cercano, como el
+ * propietario, con lo que viene. Varía la frase de entrada según la semana del año.
+ */
+export function renderWeeklyThanks(stats: { salesNext7: number; artists: number; drops: number; topArtists: string[] }, now: Date): string {
+  const intros = [
+    "Thank you all for another week with Koyrax 🙏 We keep pushing the project forward and this is just the start.",
+    "Another week done — thanks to everyone who's been here with us 💙 Koyrax is back and stronger every week.",
+    "Huge thanks to the whole community for this week 🙌 We're back on the Koyrax project, full speed.",
+    "Weekend recap time! Thanks for being part of Koyrax — every week we bring more info so you can cop and flip smarter 🚀",
+  ];
+  const week = Math.floor(now.getTime() / (7 * 86_400_000));
+  const lines = [
+    "@everyone",
+    `# ${KOYRAX.title} WEEKLY UPDATE ${KOYRAX.title}`,
+    intros[week % intros.length]!,
+    "",
+    `${KOYRAX.bullet} **${stats.salesNext7}** ticket sales coming in the next 7 days across **${stats.artists}** artists`,
+    ...(stats.topArtists.length ? [`${KOYRAX.bullet} Keep an eye on: **${stats.topArtists.slice(0, 5).join("**, **")}**`] : []),
+    ...(stats.drops ? [`${KOYRAX.bullet} **${stats.drops}** sneaker & collectible drops tracked`] : []),
+    `${KOYRAX.bullet} Check the **Weekly** and **Daily Release** channels so you don't miss anything`,
+    "",
+    `${KOYRAX.done} Let's have a great week — Koyrax Team`,
+  ];
+  return lines.join("\n");
 }

@@ -26,6 +26,6 @@ jobs:
       - name: Crear lo que falte
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_GUILD_ID: "1568641743853715516"
+          DISCORD_GUILD_ID: "1389332718483144796"
           DISCORD_APPLICATION_ID: ${{ secrets.DISCORD_APPLICATION_ID }}
         run: npx tsx apps/jobs/src/discord-setup.ts

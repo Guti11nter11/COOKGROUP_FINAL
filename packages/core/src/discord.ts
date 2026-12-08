@@ -34,10 +34,10 @@ export const LAYOUT: { name: string; channels: (ChannelSpec & { key: string })[]
   { name: "👟 SNEAKERS", channels: [
     { key: "releases-sneakers", name: "releases-sneakers", kind: "text", topic: "Profitable sneaker drops (collabs, resale ≥ 1.3×): date, SKU, risk, price, resale, StockX/GOAT" },
   ] },
-  { name: "🎮 COLLECTIBLES", channels: [
+  { name: "🎮 LUCKY COLLECTIBLES", channels: [
     { key: "releases-collectibles", name: "releases-collectibles", kind: "text", topic: "Pokémon TCG, Pop Mart, KAWS, Hot Wheels RLC, Funko exclusives: date, risk, retail, resale, buy limit, drop links" },
   ] },
-  { name: "⚽ TICKETS SPORTS", channels: [
+  { name: "⚽ TICKETS FOOTBALL", channels: [
     { key: "futbol", name: "football", kind: "text", topic: "Football" },
     { key: "tenis", name: "tennis", kind: "text", topic: "Tennis" },
     { key: "otros-deportes", name: "other-sports", kind: "text", topic: "UFC, boxing, darts, Euroleague, LoL…" },
@@ -52,7 +52,7 @@ export const CATEGORY_RENAMES: Record<string, string> = {
   "📅 CALENDARIO": "📅 CALENDAR",
   "🚨 ALERTAS": "📣 TICKET ENTRIES",
   "🎤 GIRAS": "🎟️ TICKETS EU",
-  "🏟️ DEPORTES": "⚽ TICKETS SPORTS",
+  "🏟️ DEPORTES": "⚽ TICKETS FOOTBALL",
   "📦 ARCHIVO": "📁 ARCHIVED TICKETS",
 };
 

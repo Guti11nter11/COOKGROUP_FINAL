@@ -108,3 +108,14 @@ describe("países con varias horas el mismo día (USA, Canadá)", () => {
   });
 });
 
+
+describe("cierre de semana (anuncios generales)", () => {
+  it("con @everyone, lo que viene y la firma de Koyrax", async () => {
+    const { renderWeeklyThanks } = await import("../src/calendar");
+    const t = renderWeeklyThanks({ salesNext7: 12, artists: 5, drops: 3, topArtists: ["U2", "Bon Jovi"] }, new Date("2026-12-13T19:00:00Z"));
+    expect(t.startsWith("@everyone\n")).toBe(true);
+    expect(t).toContain("**12** ticket sales coming in the next 7 days across **5** artists");
+    expect(t).toContain("**U2**, **Bon Jovi**");
+    expect(t).toContain("Koyrax Team");
+  });
+});

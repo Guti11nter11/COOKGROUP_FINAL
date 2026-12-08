@@ -15,8 +15,10 @@ tarea toque fichas, fuentes, horarios o Discord). Plan Koyrax (tickets, sneakers
   Discord privado, enlaces de alta ni tokens (lo sensible sale cifrado: `tools/discord/`).
 - Webs sin API: solo páginas públicas, con moderación, User-Agent identificado y robots.txt; nunca
   búsquedas ni APIs internas. Reddit no se usa.
-- Servidor de la comunidad Koyrax: el bot solo publica en lo suyo; chats, marketplace y tickets de
-  soporte no se leen ni se tocan.
+- Servidor de la comunidad Koyrax (en producción desde 08-12-2026, `DISCORD_GUILD_ID` 1389332718483144796): el
+  bot solo publica en lo suyo (+ estado en 📢 y cierre semanal con @everyone en «📢 Announcement»); chats,
+  marketplace y tickets de soporte no se leen ni se tocan. Allí el montaje nunca borra ni renombra
+  (`planGuildLayout(..., destructive=false)`); el servidor de pruebas (1568641743853715516) queda para ensayos.
 
 ## Dónde está cada cosa
 

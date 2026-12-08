@@ -9,6 +9,8 @@ import {
   renderReminder,
   renderWeek,
   tomorrowIn,
+  renderWeeklyThanks,
+  TEST_GUILD,
   sheetShows,
   actionableSales,
   stableHash,
@@ -194,8 +196,22 @@ export async function runCalendar(env: Env, now: Date): Promise<{ reminders: num
       }
     }
   }
+  // 4) Cierre de semana: domingos a las 20:00 (Madrid), en los anuncios generales de la comunidad con
+  //    @everyone (decisión del propietario, 08-12: @everyone solo para anuncios generales).
+  if (env.DISCORD_GUILD_ID !== TEST_GUILD && weekday === "Sun" && hhmm >= "20:00" && hhmm < "20:15" && !(await setting(env, `thanks|${day}`))) {
+    const next7 = slots.filter((x) => Date.parse(x.startsAt) > now.getTime() && Date.parse(x.startsAt) <= now.getTime() + 7 * 86_400_000);
+    const byArtist = new Map<string, number>();
+    for (const x of next7) byArtist.set(x.artist, (byArtist.get(x.artist) ?? 0) + 1);
+    const drops = await env.DB.prepare("SELECT COUNT(*) AS n FROM drop_item WHERE archived = 0").first<{ n: number }>();
+    const text = renderWeeklyThanks({ salesNext7: next7.length, artists: byArtist.size, drops: drops?.n ?? 0, topArtists: [...byArtist].sort((a, b) => b[1] - a[1]).map(([a]) => a) }, now);
+    const ok = (await discordFetch(env, "POST", `/channels/${ANNOUNCE_CHANNEL}/messages`, { content: text, allowed_mentions: { parse: ["everyone"] } })).ok;
+    if (ok) await putSetting(env, `thanks|${day}`, now.toISOString());
+  }
   return result;
 }
+
+/** Anuncios generales del servidor de la comunidad («📢 Announcement», categoría PRINCIPAL). */
+export const ANNOUNCE_CHANNEL = "1394214860098633819";
 
 /**
  * Panel de estado de Koyrax: un mensaje fijo en el canal 📢 (privado) del servidor de la comunidad,

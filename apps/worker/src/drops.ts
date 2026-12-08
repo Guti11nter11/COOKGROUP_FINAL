@@ -11,7 +11,7 @@ export interface DropsInput {
 /** Canal de releases, categoría de los canales por drop, su archivo y el rol a mencionar, por vertical. */
 const VERTICAL: Record<Vertical, { releases: string; category: string; archive: string; role: string }> = {
   sneakers: { releases: "releases-sneakers", category: "👟 SNEAKERS", archive: "📁 ARCHIVED SNEAKERS", role: "sneakers" },
-  collectibles: { releases: "releases-collectibles", category: "🎮 COLLECTIBLES", archive: "📁 ARCHIVED COLLECTIBLES", role: "lucky collectibles" },
+  collectibles: { releases: "releases-collectibles", category: "🎮 LUCKY COLLECTIBLES", archive: "📁 ARCHIVED COLLECTIBLES", role: "lucky collectibles" },
 };
 const MAX_DISCORD = 12;
 
