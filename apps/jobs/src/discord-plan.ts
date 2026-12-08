@@ -25,3 +25,7 @@ for (const op of planGuildLayout(existing, true, false)) console.log(`CREARÍA: 
 // Canales de la categoría GENERAL CHAT y sin categoría (solo nombres): dónde va el anuncio semanal.
 const general = existing.find((c) => c.type === 4 && /general chat/i.test(c.name));
 for (const c of existing.filter((x) => x.type !== 4 && (x.parent_id === (general?.id ?? "-") || !x.parent_id))) console.log(`GENERAL: ${c.name} · id ${c.id} · tipo ${c.type}`);
+for (const c of existing.filter((x) => x.type !== 4 && /announc|anunc|news|noticias|info|update/i.test(x.name.normalize("NFKC")))) {
+  const cat = existing.find((x) => x.id === c.parent_id)?.name ?? "-";
+  console.log(`ANUNCIOS: ${c.name.normalize("NFKC")} · id ${c.id} · tipo ${c.type} · en ${cat.normalize("NFKC")}`);
+}
