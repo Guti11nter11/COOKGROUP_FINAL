@@ -1,0 +1,21 @@
+name: Supply-chain scan
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ultramen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: Guti11nter11/ULTRAMEN@0ea4cfa0bad54397c07f161236ebcc614031bf3e # main, 2026-12-08
+        with:
+          fail-on: high
+          min-severity: medium
