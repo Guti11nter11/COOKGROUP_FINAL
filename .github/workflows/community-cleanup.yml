@@ -1,0 +1,52 @@
+name: Comunidad - borrar archivados (autorizado por el propietario)
+
+# Una vez (autorización del propietario, 08-12): borra los canales de las categorías «ARCHIVADO» del servidor
+# de la comunidad y esas categorías, para liberar canales. Además lista (solo nombres) los canales de
+# anuncios y de chat general, para saber dónde va el anuncio semanal. No lee mensajes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/magical-franklin-u415fe]
+    paths: [.github/workflows/community-cleanup.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Borrar archivados
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          G = "1389332718483144796"
+          H = {"Authorization": f"Bot {os.environ['DISCORD_BOT_TOKEN']}", "User-Agent": "Koyrax (cleanup)"}
+          def call(method, path):
+              for _ in range(6):
+                  req = urllib.request.Request("https://discord.com/api/v10" + path, method=method, headers=H)
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          return json.load(r) if r.status != 204 else None
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429:
+                          time.sleep(float(json.load(e).get("retry_after", 2)) + 0.5); continue
+                      print("HTTP", e.code, method); return None
+          chans = call("GET", f"/guilds/{G}/channels")
+          cats = [c for c in chans if c["type"] == 4 and "ARCHIVADO" in c["name"].upper()]
+          ids = {c["id"] for c in cats}
+          inside = [c for c in chans if c.get("parent_id") in ids]
+          print(f"Categorías archivadas: {len(cats)} · canales dentro: {len(inside)} · total antes: {len(chans)}")
+          for c in inside + cats:
+              call("DELETE", f"/channels/{c['id']}"); time.sleep(0.4)
+          left = call("GET", f"/guilds/{G}/channels")
+          print(f"Total después: {len(left)}")
+          for c in left:
+              n = c["name"].lower()
+              if c["type"] == 5 or any(k in n for k in ("anunc", "announc", "general", "chat", "news")):
+                  print(f"CANAL: {c['name']} · id {c['id']} · tipo {c['type']}")
+          PY
