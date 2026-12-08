@@ -26,7 +26,9 @@ for (const op of ops) {
     await discord(token, "DELETE", `/channels/${op.id}`);
     console.log(`- ${op.name}`);
   } else if (op.op === "create_category") {
-    const c = await discord<{ id: string }>(token, "POST", `/guilds/${guild}/channels`, { name: op.name, type: 4, position: position++ });
+    // Fuera del servidor de pruebas, la categoría nueva copia quién ve 🎟️ TICKETS EU (solo miembros), salvo la privada.
+    const model = guild === TEST_GUILD || op.name === "🔒 OWNER" ? undefined : (existing as (ExistingChannel & { permission_overwrites?: unknown[] })[]).find((c) => c.type === 4 && c.name === "🎟️ TICKETS EU")?.permission_overwrites;
+    const c = await discord<{ id: string }>(token, "POST", `/guilds/${guild}/channels`, { name: op.name, type: 4, position: position++, ...(model ? { permission_overwrites: model } : {}) });
     categoryIds.set(op.name, c.id);
     console.log(`+ categoría ${op.name}`);
   } else {

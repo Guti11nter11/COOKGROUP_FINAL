@@ -56,7 +56,8 @@ const PER_CATEGORY = 50;
 const GUILD_CHANNEL_CAP = 480;
 const SPORT_CHANNELS = new Set(["nfl", "futbol", "f1", "tenis", "otros-deportes"]);
 
-type Channel = { id: string; name: string; type: number; parent_id?: string | null };
+type Overwrite = { id: string; type: number; allow: string; deny: string };
+type Channel = { id: string; name: string; type: number; parent_id?: string | null; permission_overwrites?: Overwrite[] };
 
 /** Canales del servidor, leídos una vez por ejecución y actualizados localmente. */
 export class Guild {
@@ -132,7 +133,9 @@ export class Guild {
     const cats = all.filter((c) => c.type === 4 && (c.name === base || c.name.startsWith(`${base} `)));
     for (const c of cats) if (all.filter((x) => x.parent_id === c.id).length < PER_CATEGORY) return c.id;
     const name = cats.length ? `${base} ${cats.length + 1}` : base;
-    const res = await discordFetch(this.env, "POST", `/guilds/${this.env.DISCORD_GUILD_ID}/channels`, { name, type: 4 });
+    // En el servidor de la comunidad, una categoría nueva copia quién la ve de 🎟️ TICKETS EU (solo miembros).
+    const model = this.env.DISCORD_GUILD_ID === TEST_GUILD ? undefined : all.find((c) => c.type === 4 && c.name === "🎟️ TICKETS EU")?.permission_overwrites;
+    const res = await discordFetch(this.env, "POST", `/guilds/${this.env.DISCORD_GUILD_ID}/channels`, { name, type: 4, ...(model ? { permission_overwrites: model } : {}) });
     if (!res.ok) throw new Error(`Discord crear categoría HTTP ${res.status}`);
     const created = (await res.json()) as { id: string };
     all.push({ id: created.id, name, type: 4, parent_id: null });
