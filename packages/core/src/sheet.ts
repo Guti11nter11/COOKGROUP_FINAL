@@ -1,6 +1,7 @@
 import { presaleGuide, type SaleKind } from "./presale";
 import { isPackageName, stripQueueToken, type SaleWindow, type Show } from "./ticketmaster";
 import { accessFor, type PresaleAccess } from "./inbox";
+import fanclubs from "../../../data/fanclubs.json";
 import { KOYRAX, koyraxCard, multiplier, riskDot, riskFromMultiplier, type KoyraxEmbed } from "./brand";
 
 /** Nombre de canal de Discord para una entidad: "Guns N' Roses" → "guns-n-roses". */
@@ -265,6 +266,11 @@ function codeLine(w: SaleWindow, country?: string): string {
   return `🔢 Event page + code: ${generic[w.kind] ?? "the programme code (see Sign up)"}${extra}`;
 }
 
+/** Fan club confirmado de un artista (por nombre), o null. */
+export function fanClub(artist: string): { club: string; url: string; price: string | null; how: string } | null {
+  return (fanclubs.clubs as Record<string, { club: string; url: string; price: string | null; how: string }>)[fold(artist).trim()] ?? null;
+}
+
 /** Preventas que se abren con un enlace único enviado al registrado (no con la página del evento). */
 const UNIQUE_LINK = new Set<SaleKind>(["fanclub", "artist", "registration", "lottery", "unknown"]);
 /** A partir de cuántas fechas la ficha usa el formato compacto. */
@@ -380,8 +386,10 @@ function howToJoin(w: SaleWindow, ss: Show[], extras: SheetExtras, artist = ""):
   }
   if (!parts.length) parts.push(REQUIREMENT[w.kind]);
   if (w.kind === "lottery") parts.unshift(LOTTERY);
-  // Los fan clubs suelen ser de pago: la cuota anual da el código (a veces con niveles que entran antes).
-  if (w.kind === "fanclub") parts.push("💳 Usually a paid membership (≈ €20–70/year) that gives the presale code; higher tiers often get earlier access");
+  // Fan club: datos confirmados del club del artista (data/fanclubs.json) o, si no los hay, el aviso general.
+  const club = w.kind === "fanclub" || /subscriber|fan ?club|member|ten club|backstage/i.test(w.label) ? fanClub(artist) : null;
+  if (club) parts.push(`💳 **${club.club}**${club.price ? ` (${club.price})` : ""}: ${club.how} **[JOIN](${club.url})**`);
+  else if (w.kind === "fanclub") parts.push("💳 Usually a paid membership (≈ €20–70/year) that gives the presale code; higher tiers often get earlier access");
   return parts.join(" · ");
 }
 

@@ -663,6 +663,7 @@ describe("revisión del propietario (07-12)", () => {
   it("sin la línea combinada si cada preventa ya tiene la suya; fan club avisa de la cuota", () => {
     expect(t).not.toContain("**Live Nation & SiriusXM Presale** →");
     expect(t).toContain("**SiriusXM Presale** →");
-    expect(t).toContain("💳 Usually a paid membership");
+    expect(t).toContain("💳 **Backstage with Bon Jovi** (from ≈ $55/year (check current tiers))");
+    expect(renderArtistSheet({ name: "U2" }, [{ ...s, name: "U2" }], NOW).join("\n")).toContain("A more expensive subscription does NOT move you to Feedback");
   });
 });

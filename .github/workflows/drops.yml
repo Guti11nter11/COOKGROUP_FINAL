@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/magical-franklin-u415fe]
-    paths: [.github/workflows/drops.yml, apps/jobs/src/drops.ts, packages/core/src/drops.ts]
+    paths: [.github/workflows/drops.yml, apps/jobs/src/drops.ts, packages/core/src/drops.ts, data/collectibles.json, data/sneakers.json]
 
 permissions:
   contents: read

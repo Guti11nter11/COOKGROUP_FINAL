@@ -10,6 +10,8 @@ export type Vertical = "sneakers" | "collectibles";
 export interface DropLink {
   label: string;
   url: string;
+  /** Hora del drop en esa tienda (texto ya formateado), si se conoce. */
+  time?: string;
 }
 
 export interface Drop {
@@ -31,6 +33,10 @@ export interface Drop {
   buyLimit?: string | null;
   /** Tiendas, raffles y páginas oficiales del drop. */
   links: DropLink[];
+  /** Qué hace falta (cuenta, membership, registro, raffle…), una línea por nota. */
+  notes?: string[];
+  /** Modelo muy demandado aunque no sea colaboración (Kobe Protro, AJ11…). */
+  hype?: string | null;
   image?: string | null;
   /** Artículo de donde sale (blog de lanzamientos). */
   source: string;
@@ -64,6 +70,20 @@ export const HYPE_COLLABS: { name: string; re: RegExp; risk: number }[] = [
   { name: "BAPE", re: /\bbape\b|a bathing ape|baby milo/i, risk: 4.5 },
 ];
 
+/**
+ * Modelos sin colaboración que se revenden bien por sí mismos (07-12: «si es muy famosa y la gente la
+ * quiere»). Riesgo estimado hasta tener datos de StockX/GOAT; los de ≤ 2.5 se publican.
+ */
+export const HYPE_MODELS: { name: string; re: RegExp; risk: number }[] = [
+  { name: "Kobe Protro", re: /kobe (?:\d+ )?protro|kobe \d+ protro/i, risk: 2 },
+  { name: "Air Jordan 11 Retro", re: /air jordan 11\b(?!.*\blow\b)/i, risk: 2.5 },
+  { name: "Air Jordan 4 Retro", re: /air jordan 4\b(?!.*\b(rm|remastered|net|slim)\b)/i, risk: 2.5 },
+  { name: "Air Jordan 1 High OG", re: /air jordan 1 (?:retro )?high og/i, risk: 2.5 },
+  { name: "Air Jordan 3 Retro", re: /air jordan 3\b/i, risk: 3 },
+  { name: "Nike SB Dunk Low", re: /\bsb dunk low\b/i, risk: 3 },
+];
+const hypeOf = (text: string) => HYPE_MODELS.find((m) => m.re.test(text)) ?? null;
+
 /** Solo zapatillas (fuera ropa, figuras, juguetes o exposiciones): marca o modelo de calzado en el título. */
 export const SNEAKER_WORDS =
   /\b(bape sta|sk8 sta|court sta|road sta|nike|jordan|air max|air force|dunk|sb\b|adidas|yeezy|samba|gazelle|campus|superstar|new balance|nb\s?\d|asics|gel-|salomon|puma|reebok|converse|vans|on running|hoka|mizuno|saucony|clarks|timberland|ugg|crocs|birkenstock|sneakers?|shoes?|footwear|kicks)\b/i;
@@ -82,14 +102,16 @@ export function dropMultiplier(d: Pick<Drop, "retail" | "resale">): { low: numbe
 export function dropRisk(d: Drop): number {
   const m = dropMultiplier(d);
   if (m) return riskFromMultiplier(m.low, m.high);
-  return collabRisk(d.collab) ?? 4;
+  const base = collabRisk(d.collab) ?? HYPE_MODELS.find((h) => h.name === d.hype)?.risk ?? 4;
+  // Colaboración sobre un modelo muy demandado: medio punto mejor.
+  return d.collab && d.hype ? Math.max(1, base - 0.5) : base;
 }
 
 /** Solo drops rentables: reventa ≥ 1,3× o, sin datos aún, colaboración top. */
 export function isProfitable(d: Drop): boolean {
   const m = dropMultiplier(d);
   if (m) return m.low >= 1.3 || (m.high ?? 0) >= 1.6;
-  return d.vertical === "sneakers" ? (collabRisk(d.collab) ?? 5) <= 2.5 : !!d.collab || COLLECTIBLE_HYPE.test(d.name);
+  return d.vertical === "sneakers" ? dropRisk(d) <= 2.5 : !!d.collab || COLLECTIBLE_HYPE.test(d.name);
 }
 
 /** Collectibles que se revenden bien por sí mismos (sin colaboración). */
@@ -198,6 +220,30 @@ export function dropName(title: string): string {
 
 const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 80);
 
+/** Tiendas de lanzamientos (páginas públicas de calendario o app) y la hora habitual si es fija. */
+const STORES: { re: RegExp; label: string; url: string; time?: string }[] = [
+  { re: /snkrs|nike(\.com)?\b/i, label: "Nike SNKRS", url: "https://www.nike.com/launch", time: "10:00 CET (EU) · 10:00 ET (US)" },
+  { re: /adidas|confirmed/i, label: "adidas CONFIRMED", url: "https://www.adidas.com/us/release-dates" },
+  { re: /foot ?locker|flx/i, label: "Foot Locker", url: "https://www.footlocker.com/release-dates" },
+  { re: /end\.?( launches| clothing)?\b/i, label: "END. Launches (raffle)", url: "https://launches.endclothing.com/" },
+  { re: /sneakersnstuff|\bsns\b/i, label: "SNS", url: "https://www.sneakersnstuff.com/" },
+  { re: /kith/i, label: "Kith", url: "https://kith.com/" },
+  { re: /new balance/i, label: "New Balance", url: "https://www.newbalance.com/" },
+  { re: /asics/i, label: "ASICS", url: "https://www.asics.com/" },
+];
+
+/**
+ * Dónde sale: lo que diga el artículo («Where to Buy: SNKRS, Foot Locker») y, si no dice nada, las tiendas
+ * habituales de la marca (Nike/Jordan → SNKRS + Foot Locker + END.; adidas → CONFIRMED + END.).
+ */
+export function storesFor(title: string, text: string): DropLink[] {
+  const where = /where to buy:?\s*([^\n]{2,160}?)(?:more info|$|\n)/i.exec(text)?.[1] ?? "";
+  const picked = STORES.filter((st) => st.re.test(where));
+  const brand = /nike|jordan|kobe|dunk/i.test(title) ? ["Nike SNKRS", "Foot Locker", "END. Launches (raffle)"] : /adidas|yeezy|samba/i.test(title) ? ["adidas CONFIRMED", "END. Launches (raffle)"] : /new balance/i.test(title) ? ["New Balance", "END. Launches (raffle)"] : /asics/i.test(title) ? ["ASICS", "END. Launches (raffle)"] : [];
+  const list = picked.length ? picked : STORES.filter((st) => brand.includes(st.label));
+  return list.map((st) => ({ label: st.label, url: st.url, ...(st.time ? { time: st.time } : {}) }));
+}
+
 /** Drop de sneakers desde una entrada de RSS (o null si no parece un lanzamiento con fecha). */
 export function sneakerFromEntry(e: FeedEntry, now: Date): Drop | null {
   // Resúmenes («…, And More Releasing This Week», «Release Dates»): no son un drop.
@@ -222,7 +268,8 @@ export function sneakerFromEntry(e: FeedEntry, now: Date): Drop | null {
     retail: dropPrice(e.text),
     resale: null,
     collab: collabOf(`${e.title}\n${e.categories.join(" ")}`),
-    links: [],
+    hype: hypeOf(e.title)?.name ?? null,
+    links: storesFor(e.title, e.text),
     image: e.image,
     source: e.link,
   };
@@ -258,6 +305,8 @@ export function mergeDrops(drops: Drop[]): Drop[] {
       retail: prev.retail ?? d.retail,
       resale: prev.resale ?? d.resale,
       collab: prev.collab ?? d.collab,
+      hype: prev.hype ?? d.hype,
+      notes: prev.notes ?? d.notes,
       image: prev.image ?? d.image,
       links: [...prev.links, ...d.links.filter((l) => !prev.links.some((p) => p.url === l.url))],
     };
@@ -307,6 +356,7 @@ export function renderDropCard(d: Drop, channelId?: string | null): KoyraxEmbed 
           `${KOYRAX.sale} **Release Date: ${day}**`,
           "",
           ...(d.collab ? [`${b} **Collab:** ${d.collab}`] : []),
+          ...(d.hype && !d.collab ? [`${b} **Hype model:** ${d.hype} (estimate until resale data)`] : []),
           `${b} **SKU:** ${d.sku ?? "TBA"}`,
           `${b} **Risk:** ${riskDot(risk)} ${risk} / 5`,
           `${b} **Price:** ${d.retail ? price(d.retail.amount, cur) : "TBA"}`,
@@ -326,7 +376,10 @@ export function renderDropCard(d: Drop, channelId?: string | null): KoyraxEmbed 
     d.name,
     [
       ...lines,
-      ...(d.links.length ? ["", `${KOYRAX.links} **DROP LINKS**`, links(d.links)] : []),
+      ...(d.links.length
+        ? ["", `** ${KOYRAX.exclusive} Drop Times & Links ${KOYRAX.exclusive}**`, ...d.links.map((l) => `${KOYRAX.point} [${l.label}](${l.url})${l.time ? ` · ${l.time}` : ""}`)]
+        : []),
+      ...(d.notes?.length ? ["", ...d.notes.map((n) => `ℹ️ ${n}`)] : []),
       "",
       `${KOYRAX.links} **RESELL LINKS**`,
       links(resellLinks(d)),

@@ -1,4 +1,4 @@
-name: Radar de noticias
+name: Registros de preventa (blogs de Ticketmaster)
 
 # Cada 2 h: titulares de los últimos 2 días (Bing/Google News, varios países) de artistas seguidos;
 # la IA confirma y resume lo accionable y el Worker lo publica en #noticias (y en el canal del artista).
@@ -29,26 +29,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Titulares ya vistos
-        uses: actions/cache/restore@v4
-        with:
-          path: .news-state
-          key: news-state-${{ github.run_id }}
-          restore-keys: news-state-
-      - name: Buscar, clasificar y enviar
-        env:
-          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx tsx apps/jobs/src/news-radar.ts
+      # Noticias y rumores retirados (decisión del propietario, 08-12): solo los registros de preventa.
       - name: Registros de preventa en los blogs oficiales de Ticketmaster
-        if: always()
         env:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
         run: npx tsx apps/jobs/src/articles.ts
-      - name: Guardar titulares vistos
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: .news-state
-          key: news-state-${{ github.run_id }}

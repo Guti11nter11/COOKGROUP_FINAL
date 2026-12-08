@@ -1,0 +1,33 @@
+{
+  "_doc": "Fan clubs con preventa propia. Solo datos confirmados en la web oficial o en guías de la venta (fuente en cada uno). Precio null = no confirmado.",
+  "clubs": {
+    "u2": {
+      "club": "U2.com subscription",
+      "url": "https://www.u2.com/",
+      "price": null,
+      "how": "Paid U2.com subscription. Two presale groups: Feedback (subscribed before the cut-off date, without lapsing) goes first, Hype (new or renewed after the cut-off) goes the next day. A more expensive subscription does NOT move you to Feedback. Max 4 tickets per tour leg.",
+      "source": "https://www.u2.com/news/title/ticket-presales-subscribers-verified-fans"
+    },
+    "bon jovi": {
+      "club": "Backstage with Bon Jovi",
+      "url": "https://backstage.bonjovi.com/",
+      "price": "from ≈ $55/year (check current tiers)",
+      "how": "Paid Backstage membership gives a membership presale (not guaranteed tickets). For some tours a free registration at BonJovi.com is enough for the artist presale.",
+      "source": "https://backstage.bonjovi.com/terms-and-conditions"
+    },
+    "metallica": {
+      "club": "Fifth Member (fan club)",
+      "url": "https://www.metallica.com/metclub",
+      "price": "Free",
+      "how": "Free Fifth Member account: request your personal code (METF…). Legacy Members go first (usually 10:00), Fifth Members after (usually 12:00); you cannot pay to move up. Your Fifth Member email must match your Ticketmaster email. Max 4 tickets per show.",
+      "source": "https://www.metallica.com/help-tour-2023-5th-presale.html"
+    },
+    "pearl jam": {
+      "club": "Ten Club",
+      "url": "https://pearljam.com/",
+      "price": "$35/year",
+      "how": "Paid Ten Club membership active before the tour cut-off date; the presale is a Ticketmaster Request (you apply, no queue). Joining after the cut-off counts for the next tours of your membership year.",
+      "source": "https://help.pearljam.com/hc/en-us/articles/204909414-Ticket-Policy"
+    }
+  }
+}

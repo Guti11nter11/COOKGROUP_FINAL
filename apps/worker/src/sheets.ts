@@ -5,6 +5,7 @@ import {
   CHANNEL_NAME,
   koyraxChannelName,
   renamedCategory,
+  TEST_GUILD,
   renderTicketCard,
   ticketDrop,
   regionOf,
@@ -124,7 +125,7 @@ export class Guild {
     const all = await this.channels();
     // Categorías de GIRA («🎤 GIRAS 2») que aún no tienen el nombre de Koyrax: se renombran en su sitio.
     for (const c of all) {
-      const to = c.type === 4 ? renamedCategory(c.name) : null;
+      const to = c.type === 4 && this.env.DISCORD_GUILD_ID === TEST_GUILD ? renamedCategory(c.name) : null;
       if (to && (to === base || to.startsWith(`${base} `)) && !all.some((x) => x.type === 4 && x.name === to))
         await this.rename(c.id, to).catch((e) => console.log(`renombrar categoría: ${String(e)}`));
     }

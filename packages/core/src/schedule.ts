@@ -35,10 +35,9 @@ export function isSweepTick(now: Date): boolean {
 /** Horas fijas (Madrid) a las que el Worker lanza los trabajos de GitHub. */
 export const JOB_SLOTS: Record<string, string[]> = {
   "feed-radar.yml": ["08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "16:30", "18:30", "20:30", "22:30"],
-  "news-radar.yml": ["08:15", "10:15", "12:15", "14:15", "17:15", "20:15"],
+  "news-radar.yml": ["10:15", "17:15"],
   "enrich.yml": ["09:00", "13:00", "19:00"],
   "ticketers.yml": ["10:00", "20:00"],
-  "social.yml": ["11:30"],
   "drops.yml": ["09:20", "15:20", "21:20"],
   "sports.yml": ["09:45", "18:45"],
   "livenation.yml": ["08:40", "12:40", "17:40", "21:10"],

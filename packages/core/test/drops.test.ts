@@ -100,7 +100,7 @@ describe("tarjeta de Koyrax", () => {
     expect(t).toContain("**Resell:** $90 - $120");
     expect(t).toContain("**Buy Limit:** 2 per order");
     expect(t).toContain("**Multiplier:** x1.8 - 2.4");
-    expect(t).toContain("**DROP LINKS**");
+    expect(t).toContain("Drop Times & Links");
     expect(t).toContain("[Pokémon Center](https://www.pokemoncenter.com/)");
     expect(t).toContain("Cardmarket");
     expect(isProfitable(d)).toBe(true);
@@ -146,5 +146,42 @@ describe("sneakers: solo zapatillas y riesgo por colaboración (07-12)", () => {
     const ow = sneakerFromEntry(e("Off-White x Nike Air Force 1 Releasing December 20"), NOW)!;
     expect(dropRisk(ow)).toBe(2);
     expect(isProfitable(ow)).toBe(true);
+  });
+});
+
+describe("modelos muy demandados y tiendas (08-12)", () => {
+  const e = (title: string, text = "") => ({ title, link: "x", pubDate: "Sun, 30 Nov 2026 10:00:00 +0000", text, categories: [], image: null });
+  it("AJ11 y Kobe Protro sin colaboración se publican; un modelo normal no", () => {
+    const aj11 = sneakerFromEntry(e('Air Jordan 11 "Gamma Blue" Releasing December 13'), NOW)!;
+    expect(aj11.hype).toBe("Air Jordan 11 Retro");
+    expect(isProfitable(aj11)).toBe(true);
+    const kobe = sneakerFromEntry(e('Nike Kobe 6 Protro "Reverse Grinch" Releasing December 20'), NOW)!;
+    expect(dropRisk(kobe)).toBe(2);
+    expect(isProfitable(sneakerFromEntry(e("Nike Air Max 90 Releasing December 20"), NOW)!)).toBe(false);
+  });
+  it("tiendas: las de «Where to Buy» o, si no, las de la marca; SNKRS con su hora", () => {
+    const d = sneakerFromEntry(e("Air Jordan 4 Retro Releasing December 20", "Style Code: FV5029-006 Price: $215 Where to Buy: Nike, Foot Locker More Info: x"), NOW)!;
+    expect(d.links.map((l) => l.label)).toEqual(["Nike SNKRS", "Foot Locker"]);
+    expect(d.links[0]!.time).toBe("10:00 CET (EU) · 10:00 ET (US)");
+    const t = renderDropCard(d).description;
+    expect(t).toContain("[Nike SNKRS](https://www.nike.com/launch) · 10:00 CET (EU) · 10:00 ET (US)");
+    expect(t).toContain("**Hype model:** Air Jordan 4 Retro");
+    expect(sneakerFromEntry(e("adidas Samba OG Releasing December 20"), NOW)!.links.map((l) => l.label)).toEqual(["adidas CONFIRMED", "END. Launches (raffle)"]);
+  });
+});
+
+describe("collectibles verificados (data/collectibles.json)", () => {
+  it("Flowing Fists: rentables, con fecha, tiendas y notas en la tarjeta", async () => {
+    const { default: data } = await import("../../../data/collectibles.json");
+    const items = data.items as Drop[];
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    for (const d of items) {
+      expect(isProfitable(d)).toBe(true);
+      expect(isUpcoming(d, NOW)).toBe(true);
+    }
+    const t = renderDropCard(items[0]!).description;
+    expect(t).toContain("**Retail:** $89.99");
+    expect(t).toContain("[GameStop (pre-order)](https://www.gamestop.com/");
+    expect(t).toContain("ℹ️ Pokémon Center: account needed");
   });
 });

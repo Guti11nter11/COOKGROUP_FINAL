@@ -16,6 +16,7 @@ import {
   type FeedEntry,
   type Vertical,
 } from "@gira/core";
+import { existsSync, readFileSync } from "node:fs";
 import { gira, UA } from "./gira-client";
 import { robotsAllows } from "./sports-lib";
 
@@ -54,6 +55,9 @@ for (const vertical of Object.keys(FEEDS) as Vertical[]) {
     drops.push(...found);
     await sleep(3000);
   }
+  // Lanzamientos verificados a mano (data/collectibles.json, data/sneakers.json): productos, tiendas y notas.
+  const curated = `data/${vertical}.json`;
+  if (existsSync(curated)) drops.push(...(JSON.parse(readFileSync(curated, "utf8")) as { items: Drop[] }).items.map((d) => ({ ...d, vertical })));
   const keep = mergeDrops(drops).filter((d) => isUpcoming(d, now) && isProfitable(d));
   console.log(`${vertical}: ${keep.length} drops rentables por llegar${keep.length ? ` (${keep.map((d) => d.name).slice(0, 8).join(" · ")})` : ""}`);
   // Siempre: aunque no haya nada nuevo, el Worker archiva los pasados y retira lo que ya no cumple.

@@ -1,0 +1,49 @@
+{
+  "_doc": "Lanzamientos de collectibles verificados a mano (fuente en cada uno). Se publican como drops de Koyrax en 🎮 COLLECTIBLES. Fechas YYYY-MM-DD; retail solo si está confirmado.",
+  "items": [
+    {
+      "id": "collectibles:pokemon-flowing-fists-etb",
+      "vertical": "collectibles",
+      "name": "Pokémon TCG Mega Evolution: Flowing Fists Elite Trainer Box",
+      "date": "2027-02-06",
+      "retail": { "amount": 89.99, "currency": "USD" },
+      "links": [
+        { "label": "GameStop (pre-order)", "url": "https://www.gamestop.com/toys-games/trading-cards/products/pokemon-trading-card-game-mega-evolution-flowing-fists-elite-trainer-box/20040156.html" },
+        { "label": "Pokémon Center", "url": "https://www.pokemoncenter.com/" },
+        { "label": "Pokémon Center UK", "url": "https://www.pokemoncenter.com/en-gb" },
+        { "label": "Amazon", "url": "https://www.amazon.com/s?k=Flowing+Fists+Elite+Trainer+Box" }
+      ],
+      "notes": [
+        "9 booster packs, Riolu full-art promo, 65 sleeves. GameStop Pro members pay $85.49.",
+        "Pokémon Center: account needed and a queue on release day. A Pokémon Center exclusive ETB is usual, but not confirmed yet.",
+        "Prereleases at local stores from 23 to 31 January (Play! Pokémon event locator)."
+      ],
+      "source": "https://www.gamestop.com/toys-games/trading-cards/products/pokemon-trading-card-game-mega-evolution-flowing-fists-elite-trainer-box/20040156.html"
+    },
+    {
+      "id": "collectibles:pokemon-flowing-fists-booster-bundle",
+      "vertical": "collectibles",
+      "name": "Pokémon TCG Mega Evolution: Flowing Fists Booster Bundle",
+      "date": "2027-02-06",
+      "retail": { "amount": 49.99, "currency": "USD" },
+      "links": [
+        { "label": "GameStop (pre-order)", "url": "https://www.gamestop.com/toys-games/trading-cards/products/pokemon-trading-card-game-mega-evolution-flowing-fists-booster-bundle/20040155.html" },
+        { "label": "Pokémon Center", "url": "https://www.pokemoncenter.com/" },
+        { "label": "Amazon", "url": "https://www.amazon.com/s?k=Flowing+Fists+Booster+Bundle" }
+      ],
+      "notes": ["6 booster packs. GameStop Pro members pay $47.49."],
+      "source": "https://www.gamestop.com/toys-games/trading-cards/products/pokemon-trading-card-game-mega-evolution-flowing-fists-booster-bundle/20040155.html"
+    },
+    {
+      "id": "collectibles:pokemon-flowing-fists-booster-box",
+      "vertical": "collectibles",
+      "name": "Pokémon TCG Mega Evolution: Flowing Fists Booster Box (36 packs)",
+      "date": "2027-02-06",
+      "links": [
+        { "label": "Local game stores (pre-order)", "url": "https://www.tcgcompare.com/pokemon-tcg/elite-trainer-boxes/pokemon-mega-evolution-flowing-fists-elite-trainer-box/usa" }
+      ],
+      "notes": ["Booster boxes are sold mostly by local game stores: pre-order early, they sell out before release."],
+      "source": "https://www.trackalacker.com/articles/news/pokemon-flowing-fists-release-date-prices-chase-cards"
+    }
+  ]
+}

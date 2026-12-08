@@ -115,3 +115,17 @@ describe("channelFor con deporte", () => {
   it("TICKETS SPORTS: fútbol, tenis y otros (sin NFL ni F1)", () =>
     expect(LAYOUT.find((c) => c.name === "⚽ TICKETS SPORTS")!.channels.map((c) => c.name)).toEqual(["football", "tennis", "other-sports"]));
 });
+
+describe("servidor de la comunidad: nunca destructivo", () => {
+  it("con un #general, #welcome o «📌 INICIO» suyos: no borra ni renombra nada, solo crea", () => {
+    const theirs = [
+      { id: "g", name: "general", type: 0, parent_id: null },
+      { id: "w", name: "welcome", type: 0, parent_id: null },
+      { id: "c", name: "📌 INICIO", type: CAT, parent_id: null },
+      { id: "n", name: "news", type: 0, parent_id: "c" },
+    ];
+    const ops = planGuildLayout(theirs, true, false);
+    expect(ops.every((o) => o.op === "create_category" || o.op === "create_channel")).toBe(true);
+    expect(ops.length).toBeGreaterThan(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { planGuildLayout, type ExistingChannel } from "@gira/core";
+import { planGuildLayout, TEST_GUILD, type ExistingChannel } from "@gira/core";
 import { discord } from "./discord-api";
 
 const token = process.env.DISCORD_BOT_TOKEN;
@@ -10,7 +10,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const info = await discord<{ features: string[] }>(token, "GET", `/guilds/${guild}`);
 const hasCommunity = info.features.includes("COMMUNITY");
 const existing = await discord<ExistingChannel[]>(token, "GET", `/guilds/${guild}/channels`);
-const ops = planGuildLayout(existing, hasCommunity);
+// Solo en el servidor de pruebas se renombra o borra; en el de la comunidad, únicamente se crea.
+const ops = planGuildLayout(existing, hasCommunity, guild === TEST_GUILD);
 console.log(`Comunidad: ${hasCommunity ? "sí" : "no"} · canales actuales: ${existing.length} · cambios: ${ops.length}`);
 
 const categoryIds = new Map(existing.filter((c) => c.type === 4).map((c) => [c.name, c.id]));

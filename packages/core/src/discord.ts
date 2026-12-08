@@ -95,12 +95,18 @@ export type LayoutOp =
  * Operaciones para completar el layout: primero renombra lo de GIRA a Koyrax (categorías y canales con su
  * clave antigua), luego crea lo que falte. Idempotente; nunca borra.
  */
-export function planGuildLayout(existing: ExistingChannel[], hasCommunity: boolean): LayoutOp[] {
+export const TEST_GUILD = "1568641743853715516";
+
+/**
+ * `destructive` (renombrar y borrar) solo en el servidor de pruebas: en el de la comunidad el montaje
+ * únicamente crea lo que falta y nunca toca canales que no son del bot (decisión del propietario).
+ */
+export function planGuildLayout(existing: ExistingChannel[], hasCommunity: boolean, destructive = true): LayoutOp[] {
   const ops: LayoutOp[] = [];
   const now = existing.map((c) => ({ ...c }));
   for (const c of now) {
     if (c.type !== CATEGORY) continue;
-    const to = renamedCategory(c.name);
+    const to = destructive ? renamedCategory(c.name) : null;
     if (to && !now.some((x) => x.type === CATEGORY && x.name === to)) {
       ops.push({ op: "rename", id: c.id, name: to });
       c.name = to;
@@ -112,7 +118,7 @@ export function planGuildLayout(existing: ExistingChannel[], hasCommunity: boole
     for (const ch of cat.channels) {
       const inCat = now.filter((c) => c.parent_id === catId && c.type !== CATEGORY);
       if (catId !== null && inCat.some((c) => c.name === ch.name)) continue;
-      const old = catId !== null && ch.key !== ch.name ? inCat.find((c) => c.name === ch.key) : undefined;
+      const old = destructive && catId !== null && ch.key !== ch.name ? inCat.find((c) => c.name === ch.key) : undefined;
       if (old) {
         ops.push({ op: "rename", id: old.id, name: ch.name, topic: ch.topic });
         old.name = ch.name;
@@ -122,6 +128,7 @@ export function planGuildLayout(existing: ExistingChannel[], hasCommunity: boole
       ops.push({ op: "create_channel", name: ch.name, type, parent: cat.name, topic: ch.topic, ...(ch.private ? { private: true } : {}) });
     }
   }
+  if (!destructive) return ops;
   // Borrados: canales retirados y, después, sus categorías si se quedan vacías.
   const gone = new Set<string>();
   for (const c of now) {
