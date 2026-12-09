@@ -25,8 +25,14 @@ Tickets go live in the Koyrax community server (~1,060 members) once the owner a
 ## Not replicated (project limits)
 
 FastPass (queue passes generated with tools and proxies), Cart-Check, proxy/account group buys and
-anything that skips queues or automates checkout. Chats, marketplace and support tickets are never
-read or touched.
+anything that skips queues or automates checkout. The marketplace is never read or touched.
+
+**Community assistant** (scope change requested by the owner, 09-12-2026; design in
+`docs/plan/22-asistente.md`). Only while the `assistant` switch is on: Koyrax reads 「💬」GeneralCHAT
+(mentions of the bot and clear questions about Koyrax) to answer with real D1 data; later
+「✏️」Suggestions, and support tickets / promotion requests only as drafts the owner approves in his
+private channel. No usernames or conversation history are stored (30-min temporary context); logs carry
+counts only; other bots are ignored. Every other chat stays unread.
 
 ## Phases
 

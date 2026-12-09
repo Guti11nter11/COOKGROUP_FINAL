@@ -16,8 +16,13 @@ tarea toque fichas, fuentes, horarios o Discord). Plan Koyrax (tickets, sneakers
 - Webs sin API: solo páginas públicas, con moderación, User-Agent identificado y robots.txt; nunca
   búsquedas ni APIs internas. Reddit no se usa.
 - Servidor de la comunidad Koyrax (en producción desde 08-12-2026, `DISCORD_GUILD_ID` 1389332718483144796): el
-  bot solo publica en lo suyo (+ estado en 📢 y cierre semanal con @everyone en «📢 Announcement»); chats,
-  marketplace y tickets de soporte no se leen ni se tocan. Allí el montaje nunca borra ni renombra
+  bot solo publica en lo suyo (+ estado en 📢 y cierre semanal con @everyone en «📢 Announcement»).
+  **Asistente** (cambio pedido por el propietario, 09-12-2026; detalle en `docs/plan/22-asistente.md`):
+  solo con el interruptor `assistant` activado lee 「💬」GeneralCHAT (menciones y preguntas sobre Koyrax)
+  y, en fases posteriores, 「✏️」Suggestions y tickets (estos solo con borrador aprobado por el propietario).
+  Fin único: contestar dudas sobre Koyrax con datos de D1. No guarda nombres ni historiales (contexto
+  temporal de 30 min); nada de texto ni autores en logs; nunca contesta a bots. El marketplace y el
+  resto de chats no se leen ni se tocan. Allí el montaje nunca borra ni renombra
   (`planGuildLayout(..., destructive=false)`); el servidor de pruebas (1568641743853715516) queda para ensayos.
 
 ## Dónde está cada cosa
