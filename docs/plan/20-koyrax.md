@@ -30,7 +30,7 @@ anything that skips queues or automates checkout. The marketplace is never read 
 **Community assistant** (scope change requested by the owner, 09-12-2026; design in
 `docs/plan/22-asistente.md`). Only while the `assistant` switch is on: Koyrax reads 「💬」GeneralCHAT
 (mentions of the bot and clear questions about Koyrax) to answer with real D1 data; later
-「✏️」Suggestions, and support tickets / promotion requests only as drafts the owner approves in his
+「✏️」Suggestions, and support tickets / promotion requests only as drafts the owner approves in the owner's
 private channel. No usernames or conversation history are stored (30-min temporary context); logs carry
 counts only; other bots are ignored. Every other chat stays unread.
 
