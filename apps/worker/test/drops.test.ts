@@ -37,26 +37,26 @@ const plain: Drop = { ...ts, id: "sneakers:IO8205-300", name: "Nike LeBron 24", 
 const past: Drop = { ...ts, id: "sneakers:OLD", date: "2026-11-20" };
 
 describe("drops de sneakers", () => {
-  it("solo lo rentable y por llegar: canal propio «🟢🟡「12-12」…» con la tarjeta, y en releases con mención al rol; luego edita en su sitio", async () => {
+  it("solo lo rentable y por llegar: canal propio «🟢🟡「12-12」…» con la tarjeta y la mención al rol, sin canal de releases; luego edita en su sitio", async () => {
     const r = await ingestDrops(env, { vertical: "sneakers", items: [ts, plain, past] }, NOW);
-    expect(r).toMatchObject({ kept: 1, posted: 2, skipped: 2 });
+    expect(r).toMatchObject({ kept: 1, posted: 1, skipped: 2 });
     const created = calls.filter((c) => c.method === "CREATE");
     expect(created).toHaveLength(1);
     expect(created[0]!.body).toMatchObject({ name: "🟢🟡「12-12」travis-scott-x-air-jordan-1-low", parent_id: "CAT_SNK" });
     const posts = calls.filter((c) => c.method === "POST");
-    expect(posts.map((p) => p.path)).toEqual(["/api/v10/channels/C_ITEM/messages", "/api/v10/channels/C_SNK/messages"]);
+    expect(posts.map((p) => p.path)).toEqual(["/api/v10/channels/C_ITEM/messages"]);
     expect(posts[0]!.body.embeds[0].description).toContain("<#C_ITEM>");
     expect(posts[0]!.body.embeds[0].description).toContain("**SKU:** DM7866-202");
-    expect(posts[1]!.body.content).toBe("<@&R_SNK>");
-    expect(posts[1]!.body.embeds[0]).toMatchObject({ color: 0x0d85c9, footer: { text: "Koyrax Community" } });
+    expect(posts[0]!.body.content).toBe("<@&R_SNK>");
+    expect(posts[0]!.body.embeds[0]).toMatchObject({ color: 0x0d85c9, footer: { text: "Koyrax Community" } });
 
     calls.length = 0;
     await ingestDrops(env, { vertical: "sneakers", items: [ts] }, NOW);
     expect(calls).toEqual([]);
 
     await ingestDrops(env, { vertical: "sneakers", items: [{ ...ts, resale: { low: 300, high: 400, source: "StockX" } }] }, NOW);
-    expect(calls.map((c) => c.method)).toEqual(["PATCH", "PATCH"]);
-    expect(calls[1]!.body.embeds[0].description).toContain("**Resell Price:** $300 - $400 (x2 - 2.7)");
+    expect(calls.map((c) => c.method)).toEqual(["PATCH"]);
+    expect(calls[0]!.body.embeds[0].description).toContain("**Resell Price:** $300 - $400 (x2 - 2.7)");
   });
 
   it("retira la tarjeta de un drop que ya no es rentable (BAPE)", async () => {

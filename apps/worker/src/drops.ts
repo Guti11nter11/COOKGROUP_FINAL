@@ -8,10 +8,10 @@ export interface DropsInput {
   items: Drop[];
 }
 
-/** Canal de releases, categoría de los canales por drop, su archivo y el rol a mencionar, por vertical. */
-const VERTICAL: Record<Vertical, { releases: string; category: string; archive: string; role: string }> = {
-  sneakers: { releases: "releases-sneakers", category: "👟 SNEAKERS", archive: "📁 ARCHIVED SNEAKERS", role: "sneakers" },
-  collectibles: { releases: "releases-collectibles", category: "🎮 LUCKY COLLECTIBLES", archive: "📁 ARCHIVED COLLECTIBLES", role: "lucky collectibles" },
+/** Categoría de los canales por drop, su archivo y el rol a mencionar, por vertical (sin canal de releases: 09-12). */
+const VERTICAL: Record<Vertical, { category: string; archive: string; role: string }> = {
+  sneakers: { category: "👟 SNEAKERS", archive: "📁 ARCHIVED SNEAKERS", role: "sneakers" },
+  collectibles: { category: "🎮 LUCKY COLLECTIBLES", archive: "📁 ARCHIVED COLLECTIBLES", role: "lucky collectibles" },
 };
 const MAX_DISCORD = 12;
 
@@ -25,7 +25,8 @@ interface Row {
 
 /**
  * Drops leídos por el trabajo de Actions: solo los rentables y por llegar. Cada uno tiene su canal
- * «🟢「12-12」nombre» con la tarjeta de Koyrax y la misma tarjeta en el canal de releases (con mención al rol
+ * «🟢「12-12」nombre» con la tarjeta de Koyrax y, la primera vez, la mención al rol de la vertical en ese mismo canal
+ * (decisión del propietario, 09-12: sin canal de releases aparte, que repetía lo mismo)
  * de la vertical la primera vez). Si cambian sus datos, se editan en su sitio; pasado el drop, el canal va
  * al archivo. Cada vertical va por separado (nada de mezclar sneakers y tickets en un mismo mensaje).
  */
@@ -73,7 +74,7 @@ export async function ingestDrops(env: Env, body: DropsInput, now: Date): Promis
 
   const items = (body.items ?? []).filter((d) => d.vertical === body.vertical && isUpcoming(d, now) && isProfitable(d)).slice(0, 40);
   out.skipped = (body.items?.length ?? 0) - items.length;
-  const releases = paused ? undefined : await guild.byName(v.releases);
+
   for (const d of items) {
     const row = await env.DB.prepare("SELECT hash, channel_id, message_id, item_channel_id, item_message_id FROM drop_item WHERE id = ?").bind(d.id).first<Row>();
     out.kept++;
@@ -81,8 +82,8 @@ export async function ingestDrops(env: Env, body: DropsInput, now: Date): Promis
     let itemChannel = row?.item_channel_id ?? null;
     const card = renderDropCard(d, itemChannel);
     const hash = stableHash(JSON.stringify(card));
-    if (row?.hash === hash && row.message_id && row.item_message_id) continue;
-    if (paused || !releases || ops >= MAX_DISCORD) {
+    if (row?.hash === hash && row.item_message_id) continue;
+    if (paused || ops >= MAX_DISCORD) {
       // Sin canal o sin cupo: se guarda sin hash para publicarlo en la próxima pasada.
       await env.DB.prepare(
         "INSERT INTO drop_item (id, vertical, json, hash, drop_date, updated_at) VALUES (?, ?, ?, '', ?, ?) ON CONFLICT (id) DO UPDATE SET json = excluded.json, hash = '', drop_date = excluded.drop_date, updated_at = excluded.updated_at",
@@ -114,16 +115,15 @@ export async function ingestDrops(env: Env, body: DropsInput, now: Date): Promis
       out.posted++;
       return ((await r.json()) as { id: string }).id;
     };
-    const itemMessage = await upsert(itemChannel, row?.item_message_id ?? null);
-    // En releases, la primera vez con mención al rol de la vertical (solo si es 🟢 o 🟢🟡).
-    const mention = !row?.message_id && risk <= 2.5 ? (await guild.rolesNamed([v.role])).map((id) => `<@&${id}>`).join(" ") : "";
-    const releaseMessage = await upsert(row?.channel_id ?? releases.id, row?.message_id ?? null, mention ? { content: mention, allowed_mentions: { parse: ["roles"] } } : {});
+    // En el canal del drop, la primera vez con mención al rol de la vertical (solo si es 🟢 o 🟢🟡).
+    const mention = !row?.item_message_id && risk <= 2.5 ? (await guild.rolesNamed([v.role])).map((id) => `<@&${id}>`).join(" ") : "";
+    const itemMessage = await upsert(itemChannel, row?.item_message_id ?? null, mention ? { content: mention, allowed_mentions: { parse: ["roles"] } } : {});
     await env.DB.prepare(
       `INSERT INTO drop_item (id, vertical, json, hash, channel_id, message_id, item_channel_id, item_message_id, drop_date, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET json = excluded.json, hash = excluded.hash, channel_id = excluded.channel_id, message_id = excluded.message_id,
          item_channel_id = excluded.item_channel_id, item_message_id = excluded.item_message_id, drop_date = excluded.drop_date, updated_at = excluded.updated_at`,
     )
-      .bind(d.id, d.vertical, JSON.stringify(d), releaseMessage && itemMessage ? finalHash : "", releases.id, releaseMessage, itemChannel, itemMessage, d.date, now.toISOString())
+      .bind(d.id, d.vertical, JSON.stringify(d), itemMessage ? finalHash : "", null, null, itemChannel, itemMessage, d.date, now.toISOString())
       .run();
   }
   return out;

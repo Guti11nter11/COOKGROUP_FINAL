@@ -1,0 +1,72 @@
+name: Comunidad - archivar canales antiguos y quitar releases (autorizado por el propietario)
+
+# Una vez (propietario, 09-12): los canales de artista o drop hechos a mano (nombre con 🟢/🟡/🔴 y tema que no
+# es de Koyrax) en las categorías de tickets y sneakers pasan a 📁 ARCHIVED TICKETS / 📁 ARCHIVED SNEAKERS, y se
+# borran #releases-sneakers y #releases-collectibles del bot. Solo cuenta lo hecho; no lee mensajes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/magical-franklin-u415fe]
+    paths: [.github/workflows/community-archive.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Archivar
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, unicodedata, urllib.request
+          G = "1389332718483144796"
+          H = {"Authorization": f"Bot {os.environ['DISCORD_BOT_TOKEN']}", "User-Agent": "Koyrax (archive)", "Content-Type": "application/json"}
+          def call(method, path, body=None):
+              for _ in range(6):
+                  req = urllib.request.Request("https://discord.com/api/v10" + path, method=method, headers=H, data=json.dumps(body).encode() if body is not None else None)
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          return json.load(r) if r.status != 204 else {}
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429:
+                          time.sleep(float(json.load(e).get("retry_after", 2)) + 0.5); continue
+                      print("HTTP", e.code, method); return None
+          chans = call("GET", f"/guilds/{G}/channels")
+          cat = {c["id"]: c for c in chans if c["type"] == 4}
+          def find_cat(name):
+              return next((c for c in cat.values() if c["name"] == name), None)
+          arch_t = find_cat("📁 ARCHIVED TICKETS")
+          arch_s = find_cat("📁 ARCHIVED SNEAKERS")
+          if not arch_s:
+              arch_s = call("POST", f"/guilds/{G}/channels", {"name": "📁 ARCHIVED SNEAKERS", "type": 4, "permission_overwrites": arch_t.get("permission_overwrites", [])})
+          TICKETS = ("TICKETS EU", "TICKETS US - ASIA", "TICKETS FOOTBALL")
+          dots = ("🟢", "🟡", "🔴")
+          moved = {"tickets": 0, "sneakers": 0}
+          for c in chans:
+              parent = cat.get(c.get("parent_id") or "")
+              if c["type"] != 0 or not parent or not c["name"].startswith(dots):
+                  continue
+              if "koyrax" in (c.get("topic") or "").lower():
+                  continue  # canal del bot
+              pname = unicodedata.normalize("NFKC", parent["name"]).upper()
+              if any(t in pname for t in TICKETS):
+                  dest, k = arch_t, "tickets"
+              elif "SNEAKERS" in pname:
+                  dest, k = arch_s, "sneakers"
+              else:
+                  continue
+              if call("PATCH", f"/channels/{c['id']}", {"parent_id": dest["id"], "lock_permissions": True}) is not None:
+                  moved[k] += 1
+              time.sleep(0.5)
+          gone = 0
+          for c in chans:
+              if c["type"] == 0 and c["name"] in ("releases-sneakers", "releases-collectibles") and any(w in (c.get("topic") or "") for w in ("Profitable sneaker drops", "Pokémon TCG, Pop Mart")):
+                  if call("DELETE", f"/channels/{c['id']}") is not None:
+                      gone += 1
+          print(f"Archivados: tickets {moved['tickets']} · sneakers {moved['sneakers']} · releases borrados {gone}")
+          PY
