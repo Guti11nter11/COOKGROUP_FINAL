@@ -1,7 +1,11 @@
 # Koyrax — asistente de comunidad (diseño, 09-12-2026)
 
-Estado: **diseño, nada activado.** Ningún mensaje se lee hasta que el propietario confirme el alcance
-y active el interruptor (`/assistant on`).
+Estado: **alcance aprobado por el propietario (09-12-2026); fase 1 programada en la rama
+`claude/koyrax-community-assistant`, sin desplegar.** Arranca en `off`; nada se lee hasta `/assistant shadow`.
+
+Código: `packages/core/src/assistant.ts` (filtro, límites, verificación), `packages/core/src/gateway.ts`
+(estados del Gateway), `apps/worker/src/assistant.ts` (D1, IA, envío), `apps/worker/src/gateway.ts`
+(Durable Object `GatewayDO`), migración `0025_assistant.sql`, comando `/assistant` y botones `asst:*`.
 
 ## 1. Alcance: qué se lee y qué no
 

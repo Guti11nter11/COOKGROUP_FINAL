@@ -16,3 +16,5 @@ export * from "./livenation";
 export * from "./dice";
 export * from "./brand";
 export * from "./drops";
+export * from "./assistant";
+export * from "./gateway";

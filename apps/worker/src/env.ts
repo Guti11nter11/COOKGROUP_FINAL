@@ -25,4 +25,12 @@ export interface Env {
   AI_OFF?: string;
   /** "1" = no publicar en Discord (los avisos se guardan igualmente). */
   DELIVERY_PAUSED?: string;
+  /** Conexión al Gateway de Discord del asistente (docs/plan/22-asistente.md). */
+  GATEWAY?: DurableObjectNamespace;
+  /** Id de Discord del propietario: único que puede usar /assistant y los botones del modo sombra. */
+  OWNER_DISCORD_ID?: string;
+  /** "1" en las pruebas: no abrir el Gateway. */
+  GATEWAY_OFF?: string;
+  /** "1" = asistente parado sin desplegar (parada de emergencia). */
+  ASSISTANT_PAUSED?: string;
 }

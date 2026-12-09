@@ -14,6 +14,10 @@ import { ingestLnSales, lnPages } from "./livenation";
 import { isSweepTick } from "@gira/core";
 import { calendarIcs, icsToken, runCalendar, updateStatusPanel } from "./calendar";
 import type { Env, SweepJob } from "./env";
+import { superviseGateway } from "./gateway";
+import { purgeAssistant } from "./assistant";
+
+export { GatewayDO } from "./gateway";
 
 async function scheduled(env: Env, now: Date): Promise<void> {
   const started = now.toISOString();
@@ -24,8 +28,11 @@ async function scheduled(env: Env, now: Date): Promise<void> {
     // El reloj va siempre (recordatorios y resúmenes: solo base de datos, sin coste). El barrido de
     // Ticketmaster, las fichas y los trabajos siguen el horario por franjas (de 00:00 a 08:00, nada).
     const calendar = await runCalendar(env, now).catch((e) => ({ error: String(e) }));
+    // Asistente: borra lo caducado y abre o cierra la conexión al Gateway según el interruptor.
+    await purgeAssistant(env, now.getTime()).catch(() => undefined);
+    const assistant = await superviseGateway(env).catch(() => "error");
     if (!isSweepTick(now)) {
-      result = { calendar, sweep: "fuera de franja" };
+      result = { calendar, assistant, sweep: "fuera de franja" };
       return;
     }
     const cycle = await runCycle(env, now, async (j) => void (await env.SWEEP_QUEUE.send(j)));
@@ -35,7 +42,7 @@ async function scheduled(env: Env, now: Date): Promise<void> {
     const sheets = await publishSheets(env, now);
     const panel = await updateStatusPanel(env, now).catch(() => false);
     const dispatched = await dispatchJobs(env, now).catch(() => []);
-    result = { ...cycle, ...sheets, calendar, panel, ...(dispatched.length ? { dispatched } : {}), ...(promoted.length ? { promoted } : {}) };
+    result = { ...cycle, ...sheets, calendar, assistant, panel, ...(dispatched.length ? { dispatched } : {}), ...(promoted.length ? { promoted } : {}) };
   } catch (e) {
     ok = 0;
     result = { error: String(e) };

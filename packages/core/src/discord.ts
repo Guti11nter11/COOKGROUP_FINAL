@@ -250,4 +250,10 @@ export const DISCORD_COMMANDS = [
     options: [{ type: 3, name: "url", description: "Event page link (livenation.es/event/…-edp…)", required: true }],
   },
   { name: "gmail", description: "Connect your Gmail (read-only) to put your presale codes and links in the channels", default_member_permissions: "8" },
+  {
+    name: "assistant",
+    description: "Community assistant: on, shadow (drafts to the owner), off or status (owner only)",
+    default_member_permissions: "8",
+    options: [{ type: 3, name: "mode", description: "on / shadow / off / status", required: true, choices: ["on", "shadow", "off", "status"].map((v) => ({ name: v, value: v })) }],
+  },
 ];

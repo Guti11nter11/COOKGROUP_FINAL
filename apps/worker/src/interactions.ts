@@ -1,6 +1,8 @@
 import { formatHHmm, MADRID } from "@gira/core";
 import { loadSlots } from "./calendar";
 import type { Env } from "./env";
+import { assistantMode, sendReply, setAssistantMode } from "./assistant";
+import { superviseGateway } from "./gateway";
 import { inboxToken } from "./inbox";
 import { addLnPage } from "./livenation";
 
@@ -24,7 +26,31 @@ export async function verifyDiscord(env: Env, req: Request, body: string): Promi
   }
 }
 
-type Interaction = { type: number; member?: { permissions?: string }; data?: { name: string; options?: { name: string; value: string }[] } };
+type Interaction = {
+  type: number;
+  member?: { permissions?: string; user?: { id: string } };
+  user?: { id: string };
+  data?: { name: string; custom_id?: string; options?: { name: string; value: string }[] };
+};
+
+/** Solo el propietario (OWNER_DISCORD_ID); sin ese secret, un administrador del servidor. */
+function isOwner(env: Env, i: Interaction): boolean {
+  const id = i.member?.user?.id ?? i.user?.id;
+  if (env.OWNER_DISCORD_ID) return id === env.OWNER_DISCORD_ID;
+  return (BigInt(i.member?.permissions ?? "0") & 8n) === 8n;
+}
+
+/** Botones del modo sombra: «Send» publica el borrador como respuesta; «Skip» lo descarta. */
+async function handleAssistantButton(env: Env, i: Interaction): Promise<Response> {
+  const [, action, id] = (i.data?.custom_id ?? "").split(":");
+  if (!isOwner(env, i)) return reply("Only the owner can do that.");
+  const d = await env.DB.prepare("SELECT channel_id, message_id, text FROM assistant_draft WHERE id = ?").bind(id).first<{ channel_id: string; message_id: string; text: string }>();
+  if (!d) return Response.json({ type: 7, data: { content: "⌛ Draft expired.", components: [] } });
+  await env.DB.prepare("DELETE FROM assistant_draft WHERE id = ?").bind(id).run();
+  if (action !== "send") return Response.json({ type: 7, data: { content: `⏭️ Skipped.\n>>> ${d.text}`, components: [], allowed_mentions: { parse: [] } } });
+  const ok = await sendReply(env, d.channel_id, d.message_id, d.text);
+  return Response.json({ type: 7, data: { content: `${ok ? "✅ Sent" : "⚠️ Could not send"} in <#${d.channel_id}>.\n>>> ${d.text}`, components: [], allowed_mentions: { parse: [] } } });
+}
 const reply = (content: string) => Response.json({ type: 4, data: { content, flags: 64 | 4, allowed_mentions: { parse: [] } } });
 
 /** Busca una entidad en Ticketmaster (atracciones) y devuelve la que mejor encaja con el nombre. */
@@ -43,6 +69,7 @@ async function findAttraction(env: Env, name: string): Promise<{ id: string; nam
 export async function handleInteraction(env: Env, raw: string, now: Date): Promise<Response> {
   const i = JSON.parse(raw) as Interaction;
   if (i.type === 1) return Response.json({ type: 1 }); // PING
+  if (i.type === 3 && i.data?.custom_id?.startsWith("asst:")) return handleAssistantButton(env, i);
   if (i.type !== 2 || !i.data) return reply("I do not understand that action.");
   // Comandos en inglés; los nombres de antes (GIRA, en español) siguen valiendo hasta que se registren los nuevos.
   const OLD: Record<string, string> = { proximas: "upcoming", gira: "tour", seguir: "follow", dejar: "unfollow", registro: "signup", artista: "artist", texto: "text" };
@@ -111,6 +138,18 @@ export async function handleInteraction(env: Env, raw: string, now: Date): Promi
     if (!(await addLnPage(env, url, now))) return reply("Pásame el enlace de la página del evento de Live Nation (p. ej. https://www.livenation.es/event/…-edp1708667).");
     return reply("🎟️ Done: Koyrax reads that page and the other tour dates 4 times a day; their presales (with time) go into the channel and the reminders.");
   }
+  if (cmd === "assistant") {
+    if (!isOwner(env, i)) return reply("Only the owner can change the assistant.");
+    const mode = opt("mode");
+    if (mode === "on" || mode === "shadow" || mode === "off") {
+      await setAssistantMode(env, mode);
+      await superviseGateway(env).catch(() => "error");
+    }
+    const now = await assistantMode(env);
+    const paused = env.ASSISTANT_PAUSED === "1" ? " (ASSISTANT_PAUSED=1 keeps it stopped)" : "";
+    return reply(`Assistant: **${now}**${paused}. Reads only GeneralCHAT mentions; max 20 replies/hour.`);
+  }
+
   if (cmd === "gmail") {
     // Solo administradores (el propietario): la clave permite mandar correos al Worker. La respuesta es efímera.
     if (!i.member?.permissions || (BigInt(i.member.permissions) & 8n) === 0n) return reply("Only the server owner can use this command.");
