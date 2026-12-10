@@ -85,6 +85,12 @@ Operations runbook: [`docs/OPERACION.md`](docs/OPERACION.md) · Glossary:
 [`docs/GLOSARIO.md`](docs/GLOSARIO.md) · Koyrax plan: [`docs/plan/20-koyrax.md`](docs/plan/20-koyrax.md)
 · Full reference: [`docs/plan/21-referencia.md`](docs/plan/21-referencia.md)
 
+## Contributing
+
+Contributions are welcome: new sources, data fixes, code and translations. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first. Report security problems privately as described in
+[SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE)
