@@ -84,3 +84,7 @@ Secrets live only in GitHub Secrets and Cloudflare, never in the repository.
 Operations runbook: [`docs/OPERACION.md`](docs/OPERACION.md) · Glossary:
 [`docs/GLOSARIO.md`](docs/GLOSARIO.md) · Koyrax plan: [`docs/plan/20-koyrax.md`](docs/plan/20-koyrax.md)
 · Full reference: [`docs/plan/21-referencia.md`](docs/plan/21-referencia.md)
+
+## License
+
+[MIT](LICENSE)
