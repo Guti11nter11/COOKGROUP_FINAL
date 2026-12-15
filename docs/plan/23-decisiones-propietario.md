@@ -61,7 +61,9 @@ del código contradice esto, manda lo más reciente.
   (Kobe Protro, AJ11, AJ4, AJ1 High OG), confirmados con reventa cuando haya datos.
 - No basta con avisar: tiendas y horas de cada drop («Drop Times & Links»), como en tickets.
 - Un canal individual por drop «🟢「DD-MM」nombre», como en tickets.
-- APIFY_TOKEN ya añadido: conectar StockX/GOAT (reventa y Best Sizes).
+- APIFY_TOKEN ya añadido: StockX conectado (15-12) con el actor público rl1987/stockx-api-scraper, por SKU, una vez
+  al día (pasada de las 09:20, máx. 12 sneakers, tope de 1 $/día). Reventa = tramo central de tallas; Best Sizes =
+  3 tallas más caras que pagan ×1,3. Si no paga, se retira y queda descartado (archived = 2). GOAT, pendiente.
 
 ## Collectibles
 - Pokémon TCG sellado, Pop Mart (Labubu), KAWS, Hot Wheels RLC, Funko: qué sale, en qué tienda, si hay que
