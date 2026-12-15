@@ -54,7 +54,25 @@ export async function ingestDrops(env: Env, body: DropsInput, now: Date): Promis
     }
   }
 
+  // Reventa: StockX solo se consulta en la pasada de la mañana; en las demás se conserva la última guardada.
+  // Si con ella ya no paga, se guarda para que la retirada de abajo quite su canal.
+  const incoming: Drop[] = [];
+  for (const d of (body.items ?? []).filter((x) => x?.vertical === body.vertical)) {
+    const prev = await env.DB.prepare("SELECT json, archived FROM drop_item WHERE id = ?").bind(d.id).first<{ json: string; archived: number }>();
+    const old = prev ? (JSON.parse(prev.json) as Drop) : null;
+    const merged = d.resale || !old?.resale ? d : { ...d, resale: old.resale, bestSizes: d.bestSizes?.length ? d.bestSizes : old.bestSizes };
+    if (merged.resale && !isProfitable(merged)) {
+      if (prev?.archived === 0) await env.DB.prepare("UPDATE drop_item SET json = ? WHERE id = ?").bind(JSON.stringify(merged), d.id).run();
+      else if (!prev)
+        await env.DB.prepare("INSERT INTO drop_item (id, vertical, json, hash, drop_date, updated_at, archived) VALUES (?, ?, ?, '', ?, ?, 2)")
+          .bind(d.id, d.vertical, JSON.stringify(merged), d.date, now.toISOString())
+          .run();
+    }
+    incoming.push(merged);
+  }
+
   // Tarjetas ya publicadas que con las reglas actuales no son rentables (p. ej. BAPE, 4.5): se retiran.
+  // La fila queda como descartada (archived = 2) para recordar su reventa y no volver a publicarla.
   if (!paused) {
     const { results: posted } = await env.DB.prepare("SELECT id, json, channel_id, message_id, item_channel_id FROM drop_item WHERE vertical = ? AND archived = 0").bind(body.vertical).all<{
       id: string;
@@ -67,12 +85,12 @@ export async function ingestDrops(env: Env, body: DropsInput, now: Date): Promis
       if (isProfitable(JSON.parse(p.json) as Drop)) continue;
       if (p.channel_id && p.message_id) await discordFetch(env, "DELETE", `/channels/${p.channel_id}/messages/${p.message_id}`);
       if (p.item_channel_id) await guild.remove(p.item_channel_id).catch(() => undefined);
-      await env.DB.prepare("DELETE FROM drop_item WHERE id = ?").bind(p.id).run();
+      await env.DB.prepare("UPDATE drop_item SET archived = 2, hash = '', channel_id = NULL, message_id = NULL, item_channel_id = NULL, item_message_id = NULL WHERE id = ?").bind(p.id).run();
       out.removed++;
     }
   }
 
-  const items = (body.items ?? []).filter((d) => d.vertical === body.vertical && isUpcoming(d, now) && isProfitable(d)).slice(0, 40);
+  const items = incoming.filter((d) => isUpcoming(d, now) && isProfitable(d)).slice(0, 40);
   out.skipped = (body.items?.length ?? 0) - items.length;
 
   for (const d of items) {
@@ -121,7 +139,7 @@ export async function ingestDrops(env: Env, body: DropsInput, now: Date): Promis
     await env.DB.prepare(
       `INSERT INTO drop_item (id, vertical, json, hash, channel_id, message_id, item_channel_id, item_message_id, drop_date, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET json = excluded.json, hash = excluded.hash, channel_id = excluded.channel_id, message_id = excluded.message_id,
-         item_channel_id = excluded.item_channel_id, item_message_id = excluded.item_message_id, drop_date = excluded.drop_date, updated_at = excluded.updated_at`,
+         item_channel_id = excluded.item_channel_id, item_message_id = excluded.item_message_id, drop_date = excluded.drop_date, updated_at = excluded.updated_at, archived = 0`,
     )
       .bind(d.id, d.vertical, JSON.stringify(d), itemMessage ? finalHash : "", null, null, itemChannel, itemMessage, d.date, now.toISOString())
       .run();

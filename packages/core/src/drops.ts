@@ -412,3 +412,55 @@ export function collectibleFromEntry(e: FeedEntry, now: Date): Drop | null {
     source: e.link,
   };
 }
+
+// ── Reventa de StockX (actor público de Apify rl1987/stockx-api-scraper) ─────────────────────────
+
+/** Lo que usamos de un producto del actor (modo search con includeDetails). */
+export interface StockxItem {
+  name?: string;
+  title?: string;
+  styleId?: string | null;
+  currency?: string;
+  lowestAsk?: number | null;
+  lastSale?: number | null;
+  productUrl?: string;
+  variantSizes?: { size?: string | number; lowestAsk?: number | null; lastSale?: number | null; salesLast72Hours?: number | null }[];
+}
+
+const skuKey = (s: string | null | undefined) => (s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/**
+ * Reventa y Best Sizes de un drop a partir de los resultados de StockX. Solo vale el producto con el
+ * mismo SKU (nunca uno «parecido»). Por talla, la última venta y, si no la hay (antes del drop), la
+ * oferta más baja. Reventa = tramo central de las tallas (p25-p75); Best Sizes = las 3 tallas más
+ * caras que pagan al menos ×1,3 el retail. null si no hay SKU, producto o precios.
+ */
+export function stockxResale(
+  d: Pick<Drop, "sku" | "retail">,
+  items: StockxItem[],
+): { resale: NonNullable<Drop["resale"]>; bestSizes: string[]; url: string | null } | null {
+  const sku = skuKey(d.sku);
+  if (!sku) return null;
+  const it = items.find((i) => skuKey(i.styleId) === sku);
+  if (!it) return null;
+  if (d.retail?.currency && it.currency && it.currency.toUpperCase() !== d.retail.currency.toUpperCase()) return null;
+  const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+  const sizes = (it.variantSizes ?? [])
+    .map((v) => ({ size: String(v.size ?? "").trim(), price: ok(v.lastSale) ? v.lastSale : ok(v.lowestAsk) ? v.lowestAsk : null }))
+    .filter((v): v is { size: string; price: number } => !!v.size && v.price !== null);
+  const prices = sizes.map((s) => s.price).sort((a, b) => a - b);
+  if (!prices.length) {
+    const p = ok(it.lastSale) ? it.lastSale : ok(it.lowestAsk) ? it.lowestAsk : null;
+    return p ? { resale: { low: Math.round(p), high: null, source: "StockX" }, bestSizes: [], url: it.productUrl ?? null } : null;
+  }
+  const q = (f: number) => prices[Math.min(prices.length - 1, Math.floor(f * (prices.length - 1)))]!;
+  const low = Math.round(q(0.25));
+  const high = Math.round(q(0.75));
+  const floor = (d.retail?.amount ?? 0) * 1.3;
+  const bestSizes = sizes
+    .filter((s) => s.price >= floor)
+    .sort((a, b) => b.price - a.price)
+    .slice(0, 3)
+    .map((s) => s.size);
+  return { resale: { low, high: high > low ? high : null, source: "StockX" }, bestSizes, url: it.productUrl ?? null };
+}

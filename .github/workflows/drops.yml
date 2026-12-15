@@ -1,7 +1,8 @@
 name: Drops de sneakers y collectibles
 
 # Lo lanza el Worker a horas fijas (JOB_SLOTS) y también al cambiar el código. Lee RSS públicos de blogs de
-# lanzamientos (respetando robots.txt) y manda al Worker los drops rentables por llegar.
+# lanzamientos (respetando robots.txt) y manda al Worker los drops rentables por llegar. En la pasada de la
+# mañana añade la reventa de StockX (actor público de Apify, con freno de gasto).
 
 on:
   workflow_dispatch:
@@ -19,7 +20,7 @@ concurrency:
 jobs:
   drops:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,4 +31,5 @@ jobs:
       - name: Leer feeds y enviar
         env:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: npx tsx apps/jobs/src/drops.ts

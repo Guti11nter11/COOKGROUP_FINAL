@@ -64,6 +64,24 @@ describe("drops de sneakers", () => {
     await env.DB.prepare("INSERT INTO drop_item (id, vertical, json, hash, channel_id, message_id, updated_at) VALUES ('sneakers:bape', 'sneakers', ?, 'h', 'C_SNK', 'M_OLD', 'x')").bind(JSON.stringify(bape)).run();
     const r = await ingestDrops(env, { vertical: "sneakers", items: [] }, NOW);
     expect(r.removed).toBe(1);
-    expect(await env.DB.prepare("SELECT COUNT(*) n FROM drop_item").first()).toEqual({ n: 0 });
+    expect(await env.DB.prepare("SELECT archived, item_channel_id FROM drop_item").all().then((x) => x.results)).toEqual([{ archived: 2, item_channel_id: null }]);
+  });
+
+  it("StockX: conserva la reventa entre pasadas y, si no paga, retira la ficha sin volver a publicarla", async () => {
+    const lebron: Drop = { ...plain, id: "sneakers:lebron", collab: null, hype: "LeBron" };
+    // Mañana: la reventa de StockX dice ×1,1 → no paga y queda recordado (sin canal).
+    calls.length = 0;
+    await ingestDrops(env, { vertical: "sneakers", items: [{ ...lebron, resale: { low: 165, high: null, source: "StockX" } }] }, NOW);
+    // Tarde: llega sin reventa (no se consulta Apify) → no se publica.
+    const r = await ingestDrops(env, { vertical: "sneakers", items: [lebron] }, NOW);
+    expect(r.kept).toBe(0);
+    expect(calls.filter((c) => c.method === "CREATE")).toEqual([]);
+    // Un drop publicado conserva su reventa cuando la pasada siguiente no la trae.
+    await ingestDrops(env, { vertical: "sneakers", items: [{ ...ts, resale: { low: 300, high: 400, source: "StockX" }, bestSizes: ["9", "10"] }] }, NOW);
+    calls.length = 0;
+    await ingestDrops(env, { vertical: "sneakers", items: [ts] }, NOW);
+    expect(calls).toEqual([]);
+    const row = await env.DB.prepare("SELECT json FROM drop_item WHERE id = ?").bind(ts.id).first<{ json: string }>();
+    expect(JSON.parse(row!.json)).toMatchObject({ resale: { low: 300 }, bestSizes: ["9", "10"] });
   });
 });

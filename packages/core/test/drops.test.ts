@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dropDate, dropName, dropPrice, dropSku, isProfitable, isUpcoming, mergeDrops, parseDropFeed, renderDropCard, sneakerFromEntry, dropRisk, type Drop } from "../src/drops";
+import { dropDate, dropName, dropPrice, dropSku, isProfitable, isUpcoming, mergeDrops, parseDropFeed, renderDropCard, sneakerFromEntry, stockxResale, dropRisk, type Drop } from "../src/drops";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const PUB = new Date("2026-11-30T15:00:00Z");
@@ -183,5 +183,35 @@ describe("collectibles verificados (data/collectibles.json)", () => {
     expect(t).toContain("**Retail:** $89.99");
     expect(t).toContain("[GameStop (pre-order)](https://www.gamestop.com/");
     expect(t).toContain("ℹ️ Pokémon Center: account needed");
+  });
+});
+
+describe("reventa de StockX", () => {
+  const drop = { sku: "HQ8487-100", retail: { amount: 200, currency: "USD" } };
+  const item = {
+    styleId: "HQ8487 100",
+    currency: "USD",
+    productUrl: "https://stockx.com/x",
+    variantSizes: [
+      { size: "8", lastSale: 300 },
+      { size: "9", lastSale: 420 },
+      { size: "10", lowestAsk: 380 },
+      { size: "11", lastSale: 250 },
+      { size: "13", lastSale: 0, lowestAsk: null },
+    ],
+  };
+  it("tramo central y las tallas que más pagan, solo con el mismo SKU", () => {
+    const r = stockxResale(drop, [{ styleId: "OTHER-1", lastSale: 999 }, item])!;
+    expect(r.resale).toEqual({ low: 250, high: 380, source: "StockX" });
+    expect(r.bestSizes).toEqual(["9", "10", "8"]);
+    expect(r.url).toBe("https://stockx.com/x");
+  });
+  it("sin SKU, sin coincidencia o con otra moneda no hay reventa", () => {
+    expect(stockxResale({ sku: null, retail: drop.retail }, [item])).toBeNull();
+    expect(stockxResale({ sku: "DZ0000-001", retail: drop.retail }, [item])).toBeNull();
+    expect(stockxResale({ sku: drop.sku, retail: { amount: 200, currency: "EUR" } }, [item])).toBeNull();
+  });
+  it("sin tallas usa el precio del producto", () => {
+    expect(stockxResale(drop, [{ styleId: "HQ8487-100", lowestAsk: 310 }])!.resale).toEqual({ low: 310, high: null, source: "StockX" });
   });
 });
