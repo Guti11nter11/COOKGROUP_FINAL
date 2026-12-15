@@ -1,0 +1,21 @@
+name: New source
+description: Suggest an official page, feed or fan club to track
+labels: ["source"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Official URL
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it announces and how often
+  - type: checkboxes
+    id: limits
+    attributes:
+      label: Project limits
+      options:
+        - label: The page is public and robots.txt allows reading it (no login, internal API or site search)
+          required: true
